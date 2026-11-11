@@ -96,7 +96,8 @@ class Store:
         # Preserve replay compatibility with records created before this optional field.
         if creation.get('reviewer') is None:
             creation.pop('reviewer', None)
-        for key, default in [('priority', 'medium'), ('labels', []), ('due_date', None)]:
+        for key, default in [('priority', 'medium'), ('labels', []), ('due_date', None),
+                             ('status', 'todo'), ('progress', '')]:
             if creation.get(key) == default:
                 creation.pop(key, None)
         checksum = digest(creation)
@@ -115,7 +116,7 @@ class Store:
                     related = self.read('tasks', identifier)
                     if related['project_id'] != request.project_id:
                         raise Conflict('Dependencies and parent must belong to the same project')
-                value.update(status='todo', progress='', lease=None, lease_generation=0,
+                value.update(status=value.get('status', 'todo'), progress=value.get('progress', ''), lease=None, lease_generation=0,
                              submitted_by=None)
             value.pop('actor')
             value.update(schema_version=1, version=0, created_by=request.actor,

@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Status, TaskCreate, TaskUpdate
 from .store import Conflict, Missing
@@ -17,6 +18,13 @@ def create_app(root: Path | None = None):
     store = Workspace(root)
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
     app.state.store = store
+    web = Path(__file__).parent / 'web'
+    app.mount('/assets', StaticFiles(directory=web), name='assets')
+
+    @app.get('/', include_in_schema=False)
+    def index():
+        return FileResponse(web / 'index.html', headers={'Cache-Control': 'no-cache'})
+
     @app.get('/api/workspace')
     def workspace():
         return store.snapshot()

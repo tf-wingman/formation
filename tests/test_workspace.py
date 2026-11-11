@@ -108,3 +108,18 @@ def test_new_metadata_keeps_old_create_replays_compatible(tmp_path):
     value['create_digest'] = digest(old)
     path.write_text(json.dumps(value))
     assert client.post('/api/workspace/tasks', json=task().model_dump(exclude={'actor', 'assignee'})).status_code == 200
+
+
+def test_browser_assets_and_atomic_initial_status(tmp_path):
+    client, _, _ = setup(tmp_path)
+    assert 'Wingman' in client.get('/').text
+    assert client.get('/assets/workspace.js').status_code == 200
+    assert client.get('/assets/workspace.css').status_code == 200
+    value = task(id='triage').model_dump(exclude={'actor', 'assignee'})
+    response = client.post('/api/workspace/tasks',json={**value,'status':'blocked','progress':'Needs design input'})
+    assert response.status_code == 200
+    assert response.json()['status'] == 'blocked'
+    assert response.json()['version'] == 1
+    assert response.json()['history'][0]['actor'] == 'human'
+    assert client.post('/api/workspace/tasks',json={**value,'id':'invalid-done','status':'done'}).status_code == 422
+    assert client.get('/api/tasks/invalid-done').status_code == 404

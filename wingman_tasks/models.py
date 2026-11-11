@@ -114,6 +114,8 @@ class HumanProjectCreate(ProjectCreate):
 class HumanTaskCreate(TaskCreate):
     actor: Literal['human'] = 'human'
     assignee: Identity | None = 'human'
+    status: Literal['todo', 'in_progress', 'blocked', 'review', 'canceled'] = 'todo'
+    progress: Annotated[str, Field(max_length=50000)] = ''
 
 
 class HumanMutation(Model):

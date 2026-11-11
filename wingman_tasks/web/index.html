@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="normal" data-mode="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Wingman · Workspace</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/workspace.css" />
+    <script type="module" src="/assets/workspace.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to workspace</a>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Workspace navigation">
+        <a class="brand" href="#view=board"
+          ><span class="brand-mark">w</span>Wingman<span class="brand-sub"
+            >Workspace</span
+          ></a
+        >
+        <div class="workspace-label">WORKSPACE</div>
+        <nav id="navigation"></nav>
+        <div class="sidebar-heading">
+          <span>PROJECTS</span
+          ><button
+            class="icon-button"
+            id="add-project"
+            aria-label="New project"
+          >
+            +
+          </button>
+        </div>
+        <nav id="projects-nav" aria-label="Projects"></nav>
+        <div class="sidebar-bottom">
+          <div class="theme-controls">
+            <label
+              >Palette<select id="theme" aria-label="Color palette">
+                <option value="normal">Normal</option>
+                <option value="solarized">Solarized</option>
+                <option value="monokai">Monokai</option>
+              </select></label
+            >
+            <label
+              >Mode<select id="mode" aria-label="Color mode">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select></label
+            >
+          </div>
+          <div class="identity">
+            <span class="avatar">h</span
+            ><span>Shared workspace<small>Editing as human</small></span
+            ><span class="connection" id="connection" title="Connecting"></span>
+          </div>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb">
+            Workspace <span>/</span>
+            <strong id="breadcrumb">All projects</strong>
+          </div>
+          <div class="header-actions">
+            <button id="refresh" class="quiet" title="Refresh workspace">
+              ↻ Refresh</button
+            ><button id="new-task" class="primary">
+              + New ticket <kbd>N</kbd>
+            </button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow" id="eyebrow">TEAM WORK</p>
+              <h1 id="heading">All tickets</h1>
+              <p id="subtitle" class="muted"></p>
+            </div>
+            <div id="page-actions"></div>
+          </div>
+          <div id="tabs" class="tabs" aria-label="Workspace views"></div>
+          <div class="toolbar" id="toolbar">
+            <label class="search"
+              ><span aria-hidden="true">⌕</span
+              ><input
+                id="search"
+                type="search"
+                placeholder="Search tickets, projects, docs…"
+                aria-label="Search workspace"
+              /><kbd>/</kbd></label
+            >
+            <select id="priority-filter" aria-label="Filter priority">
+              <option value="">All priorities</option>
+              <option>urgent</option>
+              <option>high</option>
+              <option>medium</option>
+              <option>low</option>
+            </select>
+            <input
+              id="owner-filter"
+              aria-label="Filter owner"
+              placeholder="Owner…"
+              list="owners"
+            />
+            <input
+              id="label-filter"
+              aria-label="Filter label"
+              placeholder="Label…"
+              list="labels"
+            />
+            <button class="quiet" id="clear-filters">Clear</button>
+          </div>
+          <div id="content" aria-live="polite">
+            <div class="empty">Loading workspace…</div>
+          </div>
+        </main>
+        <footer>
+          <span id="summary">Connecting…</span
+          ><span>No account needed · All UI edits attributed to human</span>
+        </footer>
+      </div>
+    </div>
+    <datalist id="owners"></datalist><datalist id="labels"></datalist>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="editor" aria-labelledby="editor-heading">
+      <div id="editor-content"></div>
+    </dialog>
+  </body>
+</html>

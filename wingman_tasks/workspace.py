@@ -128,7 +128,7 @@ class Workspace(Store):
                 'projects': ['id', 'name', 'objective', 'repository_url', 'default_branch', 'archived', 'version', 'updated_at'],
                 'tasks': ['id', 'project_id', 'title', 'description', 'status', 'assignee', 'role', 'reviewer',
                           'priority', 'labels', 'due_date', 'depends_on', 'parent_id', 'version', 'updated_at'],
-                'documents': ['id', 'project_id', 'title', 'archived', 'version', 'updated_at'],
+                'documents': ['id', 'project_id', 'title', 'body', 'archived', 'version', 'updated_at'],
             }
             for kind, keys in fields.items():
                 result[kind] = [{key: value.get(key) for key in keys} for path in sorted((self.root / kind).glob('*.json'))
