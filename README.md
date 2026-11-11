@@ -14,6 +14,31 @@ The default port is **57262**, in the IANA Dynamic/Private range. It avoids
 registered service defaults; check for existing listeners on each deployment.
 Keep machine configuration and live task data outside Git.
 
+## Run
+
+Use Python 3.15.2 or newer through uv:
+
+```sh
+uv sync
+uv run pytest -q
+uv run python -m wingman_tasks
+```
+
+Open http://127.0.0.1:57262/docs for the API console. To serve other machines,
+set `WINGMAN_TASKS_BIND` to the desired interface (for example `0.0.0.0`).
+`WINGMAN_TASKS_PORT` overrides the port; `WINGMAN_TASKS_ROOT` selects the private
+data directory (default `~/workspace/wingman-data/tasks`). Use a local filesystem
+for that directory; one authority serializes all changes using an OS file lock.
+
+Create projects at `POST /api/projects` and tasks at `POST /api/tasks`. List or
+read records under `/api/projects` and `/api/tasks`. Task JSON creation schemas
+are available at `GET /api/schema/tasks`; OpenAPI describes every mutation.
+Supply `actor` on all writes and `expected_version` on claims and updates.
+Claims return a lease token. Active updates and renewals must present it;
+expired work requires `POST /api/tasks/{id}/recover` with an inspection reason.
+An update to `review` requires evidence for every criterion and test. A different
+actor then accepts the work by updating it to `done`.
+
 ## Design references
 
 These projects informed the contract; this service implements a deliberately
