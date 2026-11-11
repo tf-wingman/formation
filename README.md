@@ -63,3 +63,109 @@ smaller shared boundary rather than embedding their runtimes:
   https://github.com/MrLesk/Backlog.md
 
 Port registry: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+## Team workspace
+
+Open http://127.0.0.1:57262/ for the unauthenticated web app. Projects have a
+Kanban board, list, overview and documentation space. Tickets support priorities,
+labels, due dates, owners, dependencies, parent tickets, acceptance criteria,
+test evidence, comments and an attributed activity history. Drag tickets between
+columns or use the status selector in the ticket drawer (also works on mobile).
+Search and filters narrow the current view. `N` creates a ticket; `/` focuses search.
+Copy a ticket or document link to share its exact view.
+
+Workspace and project documents use Markdown with a safe preview. Every save
+creates a revision; restoring a previous revision creates a new save instead of
+rewriting history. Projects and documents can be archived and restored. Archiving
+hides them from default lists; it does not cancel or stop their tasks.
+
+All web and CLI workspace mutations are recorded as **`human`**, enforced by the
+server. These endpoints do not accept an arbitrary agent identity. Existing agent
+API routes still require `agent-name@host-name`. This is attribution, not identity
+verification: there is no authentication. Every edit uses `expected_version`;
+a stale edit is rejected and the web app keeps the draft for copying or revision.
+
+New UI/CLI tickets belong to `human`, so the cluster will not automatically run
+them. To hand off a ticket, assign an actual Wingman `role@host` and put it in
+`todo`. Scope/status/ownership edits to leased work revoke its lease and fence old
+writes; an execution-scope edit without a status pauses it in `blocked`. Comments,
+priority, labels and due-date edits leave the lease intact. Human edits may reopen
+terminal tickets, while agent completion/review rules remain unchanged. Moving a
+human ticket to `done` requires explicit passing evidence for all criteria/tests
+and completed dependencies; neither UI silently invents evidence.
+
+Normal, Solarized and Monokai palettes each have light and dark modes. The web app
+remembers the selection in browser storage. No fonts, assets or scripts load from
+third-party services.
+
+## CLI and terminal workspace
+
+After `uv sync`, use `uv run wingman-tasks` (or `python -m wingman_tasks.cli`).
+The CLI uses the same running HTTP service and records as the web app, including
+version checks, human attribution and evidence gates. It never edits JSON behind
+the server's lock. Global flags go **before** the command:
+
+```sh
+wingman-tasks --url http://127.0.0.1:57262 configure
+wingman-tasks --theme solarized --mode dark configure
+wingman-tasks ui
+wingman-tasks board --project demo
+wingman-tasks board --project demo --export board.md
+wingman-tasks project create --id demo --name Demo --objective 'Ship the first release'
+wingman-tasks project edit demo --objective 'Ship and learn'
+wingman-tasks task create --project demo --id welcome --title 'Welcome flow' \
+  --description 'Help a new user reach their first result' --priority high --labels product,web
+wingman-tasks task list --project demo --status todo --label web
+wingman-tasks task edit welcome --owner human --due 2026-12-01
+wingman-tasks task move welcome in_progress
+wingman-tasks task comment welcome 'Ready for feedback'
+wingman-tasks task edit welcome --editor
+wingman-tasks task check welcome 1 --evidence 'Observed the expected outcome'
+wingman-tasks task test welcome 1 --result passed --evidence 'Browser flow passed'
+wingman-tasks task history welcome
+wingman-tasks doc create --id launch-notes --project demo --title 'Launch notes' --body '# Launch'
+wingman-tasks doc edit launch-notes --body-file notes.md
+wingman-tasks doc history launch-notes
+wingman-tasks doc revision launch-notes 1
+wingman-tasks doc restore-revision launch-notes 1
+wingman-tasks doc archive launch-notes
+wingman-tasks doc restore launch-notes
+wingman-tasks project archive demo
+wingman-tasks project restore demo
+wingman-tasks search 'welcome'
+wingman-tasks --json task show welcome
+```
+
+`task edit --criterion` and `--test` replace acceptance definitions; `--criteria-json`
+and `--tests-json` supply structured results/evidence. `--editor` opens all mutable
+fields as a JSON draft in `$VISUAL` or `$EDITOR` and sends only changed fields.
+Editor failures do not write to the service. Use `--version` to require a specific
+record version, including on moves, comments, archives and revision restores.
+Docs accept `--body-file -` for stdin; omit `--project` for workspace-wide docs.
+
+The full-screen `ui` works in a terminal: `1/2/3` switch tickets/projects/docs,
+arrow keys select, Enter views a record, `E` edits in the configured editor,
+`N` creates, `C` comments, `S` changes status, `P` selects a project, `B` displays
+Kanban, `/` searches, `R` refreshes, and `Q` exits. `T` cycles palettes and `M`
+toggles light/dark; those selections persist. Narrow terminals use a stacked board.
+`NO_COLOR` or `--no-color` disables command-output coloring. Terminal content is
+sanitized to prevent records from emitting escape sequences.
+
+Configuration lives in `~/.config/wingman-tasks/config.json` (override with
+`WINGMAN_TASKS_CONFIG`). The URL can also come from `WINGMAN_TASKS_URL` or `--url`.
+Keep actual deployment URLs in local configuration, never committed examples.
+
+The command families, terminal board, shared docs and acceptance-focused workflow
+are inspired by Backlog.md. This service keeps the existing JSON authority and
+HTTP boundary rather than adopting a second Markdown task store. Reference:
+https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md
+
+## Interface verification
+
+`uv run pytest -q` covers the API, JSON persistence, lease fencing, human activity,
+CLI/web parity, document revisions and optimistic conflicts. For real browser
+acceptance, run a separate service with a disposable `WINGMAN_TASKS_ROOT`, then
+`WINGMAN_TEST_URL=http://127.0.0.1:57263 uv run python scripts/browser_acceptance.py`.
+It requires `agent-browser` and installed Google Chrome, uses its own temporary
+browser session, and writes private evidence below `.local/`. It creates test
+records; use an isolated data root. No browser profiles or CDP endpoints are reused.
