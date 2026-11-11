@@ -128,6 +128,28 @@ def test_review_can_receive_pending_checks_but_completion_cannot_skip_them(store
     assert completed['status'] == 'done'
 
 
+def test_designated_remote_reviewer_controls_acceptance(store):
+    store.create('tasks', task(id='reviewed', assignee='Worker@node-a', reviewer='TechMaster@node-b'))
+    value = store.claim('reviewed', Claim(actor='Worker@node-a', expected_version=1))
+    submitted = store.update('reviewed', TaskUpdate(actor='Worker@node-a', expected_version=2,
+        token=value['lease']['token'], status='review',
+        done_criteria=[{'text': 'The greeting is visible', 'met': True, 'evidence': 'Author observed greeting'}],
+        test_cases=[{'name': 'Greeting', 'steps': 'Open the page', 'expected': 'Greeting visible',
+                     'result': 'passed', 'evidence': 'Author browser check passed'}]))
+    with pytest.raises(Conflict, match='designated reviewer'):
+        store.update('reviewed', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'], status='done'))
+    accepted = store.update('reviewed', TaskUpdate(actor='TechMaster@node-b', expected_version=submitted['version'], status='done'))
+    assert accepted['history'][-1]['actor'] == 'TechMaster@node-b'
+
+
+def test_designated_reviewer_cannot_be_assigned_or_claim_work(store):
+    store.create('tasks', task(id='reviewed', reviewer='TechMaster@node-b'))
+    with pytest.raises(Conflict, match='designated reviewer'):
+        store.claim('reviewed', Claim(actor='TechMaster@node-b', expected_version=1))
+    with pytest.raises(Conflict, match='different agents'):
+        store.update('reviewed', TaskUpdate(actor='Butler@node-a', expected_version=1, assignee='TechMaster@node-b'))
+
+
 def test_unready_dependency_prevents_claim(store):
     store.create('tasks', task(id='task-2', depends_on=['task-1']))
     with pytest.raises(Conflict, match='Dependencies'):

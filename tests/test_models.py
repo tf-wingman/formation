@@ -19,6 +19,8 @@ def task(**changes):
     {'depends_on': ['task-1']}, {'depends_on': ['task-2', 'task-2']},
     {'unknown': True}, {'test_cases': []},
     {'done_criteria': [{'text': 'Already done', 'met': True}]},
+    {'assignee': 'Worker@node-a', 'reviewer': 'Worker@node-a'},
+    {'reviewer': 'Unknown@node-a'},
 ])
 def test_reject_invalid_task_contract(changes):
     with pytest.raises(ValidationError):

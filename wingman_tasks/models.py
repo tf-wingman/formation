@@ -45,6 +45,7 @@ class TaskCreate(Model):
     actor: Actor
     role: Literal['ProductMaster', 'TechMaster', 'Worker'] = 'Worker'
     assignee: Actor | None = None
+    reviewer: Actor | None = None
     parent_id: Identifier | None = None
     depends_on: list[Identifier] = Field(default_factory=list, max_length=100)
     done_criteria: list[Criterion] = Field(min_length=1, max_length=100)
@@ -52,6 +53,10 @@ class TaskCreate(Model):
 
     @model_validator(mode='after')
     def valid_dependencies(self):
+        if self.reviewer and self.reviewer == self.assignee:
+            raise ValueError('Assignee and reviewer must be different agents')
+        if self.reviewer and self.reviewer.split('@')[0] not in {'ProductMaster', 'TechMaster', 'Worker'}:
+            raise ValueError('Reviewer must name a supported agent role and host')
         if self.id in self.depends_on or self.parent_id == self.id:
             raise ValueError('A task cannot depend on or parent itself')
         if len(set(self.depends_on)) != len(self.depends_on):

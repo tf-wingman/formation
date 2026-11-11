@@ -5,6 +5,10 @@ by Wingman nodes. Each task is one JSON file; project records are separate JSON
 files. Agent identities use `agent-name@host-name`. Every mutation records the
 actor, timestamp, action and version in the task's history.
 
+An optional `reviewer` identity designates the agent that must accept the task;
+it can be on a different host from the assignee. The assignee cannot also be the
+reviewer. Without a designated reviewer, Wingman chooses a different local role.
+
 Tasks include a title, description, role, assignee, dependencies, parent task,
 completion criteria and executable test cases. Workers claim tasks with leases,
 report progress and submit evidence for review. Expired leases require explicit

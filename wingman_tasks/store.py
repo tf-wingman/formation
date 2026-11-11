@@ -92,7 +92,11 @@ class Store:
 
     def create(self, kind, request: ProjectCreate | TaskCreate):
         value = request.model_dump()
-        checksum = digest(value)
+        creation = dict(value)
+        # Preserve replay compatibility with records created before this optional field.
+        if creation.get('reviewer') is None:
+            creation.pop('reviewer', None)
+        checksum = digest(creation)
         with self.locked():
             try:
                 previous = self.read(kind, request.id)
@@ -148,6 +152,8 @@ class Store:
                 raise Conflict('Only unclaimed todo tasks can be claimed; recover expired work explicitly')
             if value['assignee'] and value['assignee'] != request.actor:
                 raise Conflict('Task is assigned to a different agent')
+            if value.get('reviewer') == request.actor:
+                raise Conflict('A designated reviewer cannot claim the implementation')
             if any(self.read('tasks', dep)['status'] != 'done' for dep in value['depends_on']):
                 raise Conflict('Dependencies are not complete')
             value['lease_generation'] += 1
@@ -210,6 +216,8 @@ class Store:
             if status not in transitions[value['status']]:
                 raise Conflict('Invalid status transition; claim work before executing it')
             value.update(changes)
+            if value.get('reviewer') and value['assignee'] == value['reviewer']:
+                raise Conflict('Assignee and reviewer must be different agents')
             if status == 'review' and any(t['result'] == 'failed' for t in value['test_cases']):
                 raise Conflict('Fix known failing tests before submitting for review')
             if status == 'done':
@@ -218,6 +226,8 @@ class Store:
                     raise Conflict('Completion requires all criteria and tests to have passing evidence')
             if status == 'done' and request.actor == value['submitted_by']:
                 raise Conflict('Completion requires a different reviewing actor')
+            if status == 'done' and value.get('reviewer') and request.actor != value['reviewer']:
+                raise Conflict('Only the designated reviewer can accept this task')
             if status == 'review' and value['submitted_by'] is None:
                 value['submitted_by'] = request.actor
             if status == 'todo':
