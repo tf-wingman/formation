@@ -6,14 +6,56 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Status, TaskCreate, TaskUpdate
-from .store import Conflict, Missing, Store
+from .store import Conflict, Missing
+from .workspace import Workspace
+from .models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProjectCreate,
+                     HumanTaskCreate, HumanTaskUpdate, ProjectUpdate)
 
 
 def create_app(root: Path | None = None):
     root = root or Path(os.environ.get('WINGMAN_TASKS_ROOT', '~/workspace/wingman-data/tasks')).expanduser()
-    store = Store(root)
+    store = Workspace(root)
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
     app.state.store = store
+    @app.get('/api/workspace')
+    def workspace():
+        return store.snapshot()
+
+    @app.post('/api/workspace/projects')
+    def human_create_project(request: HumanProjectCreate):
+        return store.create('projects', request)
+
+    @app.patch('/api/workspace/projects/{project_id}')
+    def human_update_project(project_id: Identifier, request: ProjectUpdate):
+        return store.update_project(project_id, request)
+
+    @app.post('/api/workspace/tasks')
+    def human_create_task(request: HumanTaskCreate):
+        return store.create('tasks', request)
+
+    @app.patch('/api/workspace/tasks/{task_id}')
+    def human_update_task(task_id: Identifier, request: HumanTaskUpdate):
+        return store.update_human_task(task_id, request)
+
+    @app.post('/api/workspace/tasks/{task_id}/comments')
+    def human_comment(task_id: Identifier, request: CommentCreate):
+        return store.comment(task_id, request)
+
+    @app.get('/api/documents')
+    def documents(project_id: Identifier | None = None):
+        return store.list('documents', project_id=project_id)
+
+    @app.get('/api/documents/{document_id}')
+    def document(document_id: Identifier):
+        return store.get('documents', document_id)
+
+    @app.post('/api/workspace/documents')
+    def create_document(request: DocumentCreate):
+        return store.create_document(request)
+
+    @app.patch('/api/workspace/documents/{document_id}')
+    def update_document(document_id: Identifier, request: DocumentUpdate):
+        return store.update_document(document_id, request)
 
     @app.exception_handler(Conflict)
     async def conflict(request: Request, exc: Conflict):

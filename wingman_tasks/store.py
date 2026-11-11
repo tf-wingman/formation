@@ -30,7 +30,7 @@ class Store:
     def __init__(self, root: Path, clock=time.time):
         self.root = root.expanduser().resolve()
         self.clock = clock
-        for name in ['projects', 'tasks']:
+        for name in ['projects', 'tasks', 'documents']:
             directory = self.root / name
             directory.mkdir(parents=True, exist_ok=True)
             if directory.is_symlink():
@@ -48,7 +48,7 @@ class Store:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
     def path(self, kind, identifier):
-        if kind not in {'projects', 'tasks'}:
+        if kind not in {'projects', 'tasks', 'documents'}:
             raise ValueError('Unknown record kind')
         TypeAdapter(Identifier).validate_python(identifier)
         path = self.root / kind / f'{identifier}.json'
@@ -96,6 +96,9 @@ class Store:
         # Preserve replay compatibility with records created before this optional field.
         if creation.get('reviewer') is None:
             creation.pop('reviewer', None)
+        for key, default in [('priority', 'medium'), ('labels', []), ('due_date', None)]:
+            if creation.get(key) == default:
+                creation.pop(key, None)
         checksum = digest(creation)
         with self.locked():
             try:
@@ -126,7 +129,7 @@ class Store:
             return self.read(kind, identifier)
 
     def list(self, kind, **filters):
-        if kind not in {'tasks', 'projects'}:
+        if kind not in {'tasks', 'projects', 'documents'}:
             raise ValueError('Unknown record kind')
         with self.locked():
             values = [self.read(kind, path.stem) for path in sorted((self.root / kind).glob('*.json'))]
