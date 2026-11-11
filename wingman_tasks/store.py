@@ -210,10 +210,12 @@ class Store:
             if status not in transitions[value['status']]:
                 raise Conflict('Invalid status transition; claim work before executing it')
             value.update(changes)
-            if status in {'review', 'done'}:
+            if status == 'review' and any(t['result'] == 'failed' for t in value['test_cases']):
+                raise Conflict('Fix known failing tests before submitting for review')
+            if status == 'done':
                 if (not all(c['met'] and c['evidence'].strip() for c in value['done_criteria'])
                         or not all(t['result'] == 'passed' and t['evidence'].strip() for t in value['test_cases'])):
-                    raise Conflict('Review and completion require all criteria and tests to have passing evidence')
+                    raise Conflict('Completion requires all criteria and tests to have passing evidence')
             if status == 'done' and request.actor == value['submitted_by']:
                 raise Conflict('Completion requires a different reviewing actor')
             if status == 'review' and value['submitted_by'] is None:

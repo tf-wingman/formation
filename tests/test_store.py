@@ -89,8 +89,8 @@ def test_recovery_cannot_take_live_work(store):
 def test_evidence_and_independent_review_are_required(store):
     value = claim(store)
     base = dict(actor='Worker@node-a', expected_version=2, token=value['lease']['token'])
-    with pytest.raises(Conflict, match='passing evidence'):
-        store.update('task-1', TaskUpdate(**base, status='review'))
+    with pytest.raises(Conflict, match='Invalid status transition'):
+        store.update('task-1', TaskUpdate(**base, status='done'))
     with pytest.raises(Conflict, match='removed or rewritten'):
         store.update('task-1', TaskUpdate(**base, done_criteria=[]))
     with pytest.raises(Conflict, match='require evidence'):
@@ -105,6 +105,27 @@ def test_evidence_and_independent_review_are_required(store):
     assert value['status'] == 'done'
     assert value['history'][-1]['actor'] == 'TechMaster@node-a'
     assert value['lease'] is None
+
+
+def test_review_can_receive_pending_checks_but_completion_cannot_skip_them(store):
+    value = claim(store)
+    token = value['lease']['token']
+    with pytest.raises(Conflict, match='known failing tests'):
+        store.update('task-1', TaskUpdate(actor='Worker@node-a', expected_version=2, token=token, status='review',
+            test_cases=[{'name': 'Greeting', 'steps': 'Open the page', 'expected': 'Greeting visible',
+                         'result': 'failed', 'evidence': 'Greeting was absent'}]))
+    submitted = store.update('task-1', TaskUpdate(actor='Worker@node-a', expected_version=2, token=token,
+        status='review', progress='Author work submitted; independent browser verification pending'))
+    assert submitted['lease'] is None
+    assert submitted['submitted_by'] == 'Worker@node-a'
+    with pytest.raises(Conflict, match='passing evidence'):
+        store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'], status='done'))
+    reviewed = store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'],
+        done_criteria=[{'text': 'The greeting is visible', 'met': True, 'evidence': 'Reviewer observed the greeting'}],
+        test_cases=[{'name': 'Greeting', 'steps': 'Open the page', 'expected': 'Greeting visible',
+                     'result': 'passed', 'evidence': 'Independent browser check passed'}]))
+    completed = store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=reviewed['version'], status='done'))
+    assert completed['status'] == 'done'
 
 
 def test_unready_dependency_prevents_claim(store):

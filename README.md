@@ -36,8 +36,10 @@ are available at `GET /api/schema/tasks`; OpenAPI describes every mutation.
 Supply `actor` on all writes and `expected_version` on claims and updates.
 Claims return a lease token. Active updates and renewals must present it;
 expired work requires `POST /api/tasks/{id}/recover` with an inspection reason.
-An update to `review` requires evidence for every criterion and test. A different
-actor then accepts the work by updating it to `done`.
+An update to `review` may leave independent reviewer checks pending; known failing
+tests must be fixed first. Updating to `done` requires passing evidence for every
+criterion and test and a different reviewing actor. This permits reviewer handoff
+and post-session verification without weakening the completion gate.
 
 ## Design references
 
