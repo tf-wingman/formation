@@ -28,12 +28,15 @@ PALETTES = {
 
 
 def config_path():
-    return Path(
-        os.environ.get("WINGMAN_TASKS_CONFIG", "~/.config/wingman-tasks/config.json")
-    ).expanduser()
+    filename = os.environ.get("WINGMAN_TASKS_CONFIG")
+    if not filename:
+        raise ValueError("Set WINGMAN_TASKS_CONFIG to save CLI preferences")
+    return Path(filename).expanduser()
 
 
 def read_config():
+    if not os.environ.get("WINGMAN_TASKS_CONFIG"):
+        return {}
     try:
         return json.loads(config_path().read_text())
     except FileNotFoundError:
@@ -852,8 +855,10 @@ def main(argv=None):
         url = (
             args.url
             or os.environ.get("WINGMAN_TASKS_URL")
-            or config.get("url", "http://127.0.0.1:57262")
+            or config.get("url")
         )
+        if not url:
+            raise ValueError("Supply --url, WINGMAN_TASKS_URL or configured CLI preferences")
         if args.command == "configure":
             Client(url)  # validate before persisting
             config.update(

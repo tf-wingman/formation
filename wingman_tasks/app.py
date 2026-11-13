@@ -1,5 +1,4 @@
 """Unauthenticated task API for a trusted network."""
-import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -9,15 +8,19 @@ from fastapi.staticfiles import StaticFiles
 from .models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Status, TaskCreate, TaskUpdate
 from .store import Conflict, Missing
 from .workspace import Workspace
+from .config import TasksConfig
 from .models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProjectCreate,
                      HumanTaskCreate, HumanTaskUpdate, ProjectUpdate)
 
 
-def create_app(root: Path | None = None):
-    root = root or Path(os.environ.get('WINGMAN_TASKS_ROOT', '~/workspace/wingman-data/tasks')).expanduser()
-    store = Workspace(root / "tasks.sqlite")
+def create_app(config: TasksConfig | None = None):
+    config = config or TasksConfig.load()
+    for directory in [config.files, config.tmp, config.logs]:
+        directory.mkdir(parents=True, exist_ok=True)
+    store = Workspace(config.database)
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
     app.state.store = store
+    app.state.config = config
     web = Path(__file__).parent / 'web'
     app.mount('/assets', StaticFiles(directory=web), name='assets')
 

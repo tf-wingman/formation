@@ -3,11 +3,12 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
 
 from wingman_tasks.app import create_app
+from support import config_for
 from test_models import task
 
 
 def setup(tmp_path):
-    client = TestClient(create_app(tmp_path))
+    client = TestClient(create_app(config_for(tmp_path)))
     assert client.post('/api/projects', json={
         'id': 'demo', 'name': 'Demo', 'objective': 'Build a page', 'actor': 'Butler@node-a',
     }).status_code == 200
@@ -24,7 +25,7 @@ def test_api_contract_restart_and_filters(tmp_path):
     assert len(client.get('/api/tasks', params={'status': 'todo'}).json()) == 1
     assert client.get('/api/tasks', params={'status': 'done'}).json() == []
     assert client.get('/api/projects/demo').json()['objective'] == 'Build a page'
-    restarted = TestClient(create_app(tmp_path))
+    restarted = TestClient(create_app(config_for(tmp_path)))
     assert restarted.get('/api/tasks/task-1').json()['title'] == 'Build a page'
     assert client.get('/api/tasks/missing').status_code == 404
     assert client.get('/api/tasks', params={'status': 'nonsense'}).status_code == 422

@@ -1,6 +1,6 @@
 """Real Chrome acceptance against a disposable service; requires agent-browser.
 
-Run with an isolated WINGMAN_TASKS_ROOT. This creates its own project and tickets.
+Run with a server configured with isolated storage. This creates its own project and tickets.
 Browser settings comply with the user's browser plan; no CDP or shared profiles.
 """
 

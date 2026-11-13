@@ -1,0 +1,37 @@
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+from pydantic import ValidationError
+
+from wingman_tasks.app import create_app
+from wingman_tasks.config import TasksConfig
+
+
+def test_missing_and_invalid_configuration_creates_no_storage(tmp_path, monkeypatch):
+    monkeypatch.delenv('WINGMAN_TASKS_SERVER_CONFIG', raising=False)
+    with pytest.raises(ValueError, match='Configuration required'):
+        create_app()
+    for data in [{}, {'bind': '127.0.0.1', 'port': 57262}, {'database': ''}]:
+        file = tmp_path / 'server.json'
+        file.write_text(json.dumps(data))
+        with pytest.raises(ValidationError):
+            TasksConfig.load(file)
+    assert list(tmp_path.iterdir()) == [file]
+    result = subprocess.run([sys.executable, '-m', 'wingman_tasks'], env=dict(os.environ), capture_output=True, text=True)
+    assert result.returncode != 0
+    assert 'Configuration required' in result.stderr
+
+
+def test_paths_resolve_from_config_not_working_directory(tmp_path, monkeypatch):
+    file = tmp_path / 'server.json'
+    file.write_text(json.dumps(dict(bind='127.0.0.1', port=57262, database='storage/db/tasks.sqlite',
+                                   files='storage/files', tmp='storage/tmp', logs='storage/logs')))
+    monkeypatch.chdir(tmp_path.parent)
+    config = TasksConfig.load(file)
+    assert config.database == tmp_path / 'storage/db/tasks.sqlite'
+    assert not (tmp_path / 'storage').exists()
+    app = create_app(config)
+    assert app.state.store.database.exists()

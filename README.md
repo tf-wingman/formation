@@ -13,25 +13,30 @@ completion criteria and executable test cases. Workers claim tasks with leases,
 report progress and submit evidence for review. Expired leases require explicit
 recovery before work may restart. Completing an agent turn never completes a task.
 
-The default port is **57262**, in the IANA Dynamic/Private range. It avoids
-registered service defaults; check for existing listeners on each deployment.
-Keep machine configuration and live task data outside Git.
+## Deployment and startup
 
-## Run
-
-Use Python 3.15.2 or newer through uv:
+Use uv only to prepare the Python environment. The user chooses the checkout
+location and supplies a server configuration; there is no implicit configuration
+or storage location.
 
 ```sh
 uv sync
-uv run pytest -q
-uv run python -m wingman_tasks
+cp server.example.json server.local.json
+# Edit server.local.json for this deployment.
+source .venv/bin/activate
+python -m wingman_tasks --config server.local.json
 ```
 
-Open http://127.0.0.1:57262/docs for the API console. To serve other machines,
-set `WINGMAN_TASKS_BIND` to the desired interface (for example `0.0.0.0`).
-`WINGMAN_TASKS_PORT` overrides the port; `WINGMAN_TASKS_ROOT` selects the private
-data directory (default `~/workspace/wingman-data/tasks`). Use local storage for the database; SQLite transactions serialize mutations
-across server threads and processes.
+Alternatively set `WINGMAN_TASKS_SERVER_CONFIG` to the configuration filename.
+Missing, invalid, or incomplete configuration prevents startup before storage is
+created. All paths resolve relative to the configuration file. Configure the bind
+address and port explicitly; the example listens at http://127.0.0.1:57262.
+
+Configure `database`, `files`, `tmp`, and `logs` explicitly, conventionally under
+this checkout's ignored `storage/db`, `storage/files`, `storage/tmp`, and
+`storage/logs`. The database must be on a local filesystem. SQLite transactions
+serialize mutations across threads and processes. Python is the runtime;
+service supervisors invoke it directly.
 
 Create projects at `POST /api/projects` and tasks at `POST /api/tasks`. List or
 read records under `/api/projects` and `/api/tasks`. Task JSON creation schemas
@@ -99,10 +104,9 @@ third-party services.
 
 ## CLI and terminal workspace
 
-After `uv sync`, use `uv run wingman-tasks` (or `python -m wingman_tasks.cli`).
+After `uv sync`, use `wingman-tasks` (or `python -m wingman_tasks.cli`).
 The CLI uses the same running HTTP service and records as the web app, including
-version checks, human attribution and evidence gates. It never edits JSON behind
-the server's lock. Global flags go **before** the command:
+version checks, human attribution and evidence gates. It never bypasses the server's transactions. Global flags go **before** the command:
 
 ```sh
 wingman-tasks --url http://127.0.0.1:57262 configure
@@ -150,8 +154,8 @@ toggles light/dark; those selections persist. Narrow terminals use a stacked boa
 `NO_COLOR` or `--no-color` disables command-output coloring. Terminal content is
 sanitized to prevent records from emitting escape sequences.
 
-Configuration lives in `~/.config/wingman-tasks/config.json` (override with
-`WINGMAN_TASKS_CONFIG`). The URL can also come from `WINGMAN_TASKS_URL` or `--url`.
+CLI preferences are stored only at an explicitly supplied `WINGMAN_TASKS_CONFIG`
+path. This is separate from `WINGMAN_TASKS_SERVER_CONFIG`. The URL can also come from `WINGMAN_TASKS_URL` or `--url`.
 Keep actual deployment URLs in local configuration, never committed examples.
 
 The command families, terminal board, shared docs and acceptance-focused workflow
@@ -161,10 +165,10 @@ https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md
 
 ## Interface verification
 
-`uv run pytest -q` covers the API, SQLite persistence, lease fencing, human activity,
+`python -m pytest -q` covers the API, SQLite persistence, lease fencing, human activity,
 CLI/web parity, document revisions and optimistic conflicts. For real browser
-acceptance, run a separate service with a disposable `WINGMAN_TASKS_ROOT`, then
-`WINGMAN_TEST_URL=http://127.0.0.1:57263 uv run python scripts/browser_acceptance.py`.
+acceptance, run a separate service with a server configuration pointing to disposable storage, then
+`WINGMAN_TEST_URL=http://127.0.0.1:57263 python scripts/browser_acceptance.py`.
 It requires `agent-browser` and installed Google Chrome, uses its own temporary
 browser session, and writes private evidence below `.local/`. It creates test
 records; use an isolated data root. No browser profiles or CDP endpoints are reused.

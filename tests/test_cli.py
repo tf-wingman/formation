@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from wingman_tasks.app import create_app
+from support import config_for
 from wingman_tasks.cli import PALETTES, board_markdown, clean, execute, main, parser
 
 
@@ -24,7 +25,7 @@ def command(client, *argv):
 
 
 def test_cli_web_share_records_and_human_history(tmp_path):
-    web = TestClient(create_app(tmp_path))
+    web = TestClient(create_app(config_for(tmp_path)))
     cli = LocalClient(web)
     project = command(
         cli,
@@ -90,7 +91,7 @@ def test_cli_web_share_records_and_human_history(tmp_path):
 
 
 def test_cli_docs_projects_revisions_and_full_text_search(tmp_path):
-    web = TestClient(create_app(tmp_path))
+    web = TestClient(create_app(config_for(tmp_path)))
     cli = LocalClient(web)
     command(
         cli,
@@ -162,7 +163,7 @@ def test_cli_all_palettes_modes_config_and_terminal_escape_safety(
 
 
 def test_cli_checklist_test_evidence_and_completion(tmp_path):
-    cli = LocalClient(TestClient(create_app(tmp_path)))
+    cli = LocalClient(TestClient(create_app(config_for(tmp_path))))
     command(
         cli,
         "project",
@@ -210,7 +211,7 @@ def test_cli_checklist_test_evidence_and_completion(tmp_path):
 def test_cli_editor_is_versioned_and_failure_preserves_record(tmp_path, monkeypatch):
     import sys
 
-    cli = LocalClient(TestClient(create_app(tmp_path)))
+    cli = LocalClient(TestClient(create_app(config_for(tmp_path))))
     command(
         cli,
         "project",

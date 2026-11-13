@@ -3,11 +3,12 @@ import json
 from fastapi.testclient import TestClient
 
 from wingman_tasks.app import create_app
+from support import config_for
 from test_models import task
 
 
 def setup(tmp_path):
-    client = TestClient(create_app(tmp_path))
+    client = TestClient(create_app(config_for(tmp_path)))
     project = client.post('/api/workspace/projects', json={
         'id': 'demo', 'name': 'Demo', 'objective': 'Ship it',
     }).json()
@@ -36,7 +37,7 @@ def test_human_identity_is_fixed_and_durable(tmp_path):
     assert client.post('/api/workspace/tasks/task-1/comments', json={
         'expected_version': edited['version'], 'body': 'Ready for feedback',
     }).status_code == 200
-    restarted = TestClient(create_app(tmp_path))
+    restarted = TestClient(create_app(config_for(tmp_path)))
     value = restarted.get('/api/tasks/task-1').json()
     assert value['history'][-1]['action'] == 'commented'
     assert value['history'][-1]['actor'] == 'human'
@@ -91,7 +92,7 @@ def test_projects_and_documents_revisions_archives_conflicts_and_restart(tmp_pat
     assert client.patch('/api/workspace/documents/start', json={'expected_version': 1, 'body': 'Updated'}).status_code == 200
     assert client.patch('/api/workspace/documents/start', json={'expected_version': 1, 'body': 'Lost update'}).status_code == 409
     assert client.patch('/api/workspace/documents/start', json={'expected_version': 2, 'archived': True}).status_code == 200
-    doc = TestClient(create_app(tmp_path)).get('/api/documents/start').json()
+    doc = TestClient(create_app(config_for(tmp_path))).get('/api/documents/start').json()
     assert [v['actor'] for v in doc['history']] == ['human'] * 3
     assert [v['details']['body'] for v in doc['history']] == ['# Hello\nShared notes', 'Updated', 'Updated']
     assert client.post('/api/workspace/documents', json={'id': 'bad', 'project_id': 'missing', 'title': 'Bad'}).status_code == 404
