@@ -26,7 +26,7 @@ def create_app(config: TasksConfig | None = None):
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
     app.state.store = store
     app.state.config = config
-    web = Path(__file__).parent / 'web'
+    web = config.frontend
     app.mount('/assets', StaticFiles(directory=web), name='assets')
 
     @app.get('/', include_in_schema=False)

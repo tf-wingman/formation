@@ -1,0 +1,9 @@
+{
+  "bind": "127.0.0.1",
+  "port": 57262,
+  "database": "../../storage/db/tasks.sqlite",
+  "files": "../../storage/files",
+  "tmp": "../../storage/tmp",
+  "logs": "../../storage/logs",
+  "frontend": "../../frontend/dist"
+}

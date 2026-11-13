@@ -11,12 +11,13 @@ class TasksConfig(BaseModel):
     bind: str = Field(min_length=1)
     port: int = Field(ge=1, le=65535)
     database: Path
+    frontend: Path
     files: Path
     tmp: Path
     logs: Path
     max_file_bytes: int = Field(default=32 * 1024 * 1024, ge=1)
 
-    @field_validator('database', 'files', 'tmp', 'logs', mode='before')
+    @field_validator('frontend', 'database', 'files', 'tmp', 'logs', mode='before')
     @classmethod
     def path(cls, value, info: ValidationInfo):
         if not isinstance(value, (str, os.PathLike)) or not str(value).strip():
@@ -31,6 +32,8 @@ class TasksConfig(BaseModel):
 
     @model_validator(mode='after')
     def separate_storage(self):
+        if not (self.frontend / 'index.html').is_file():
+            raise ValueError('frontend must contain built index.html; build the frontend before startup')
         if self.database.exists() and not self.database.is_file():
             raise ValueError('Database must be a file')
         for path in [self.files, self.tmp, self.logs]:

@@ -50,3 +50,9 @@ runtime/
 *.db-wal
 *.db-shm
 *.log
+
+# Component build outputs
+node_modules/
+/frontend/dist/
+/backend/dist/
+*.egg-info/

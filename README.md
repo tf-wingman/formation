@@ -20,11 +20,13 @@ location and supplies a server configuration; there is no implicit configuration
 or storage location.
 
 ```sh
-uv sync
-cp server.example.json server.local.json
-# Edit server.local.json for this deployment.
-source .venv/bin/activate
-python -m wingman_tasks --config server.local.json
+uv sync --project backend
+npm --prefix frontend ci
+npm --prefix frontend run build
+# Use config/examples/server.example.json as a schema example.
+# Save a private configuration at your chosen location and set every path explicitly.
+source backend/.venv/bin/activate
+python -m wingman_tasks --config <server-config>
 ```
 
 Alternatively set `WINGMAN_TASKS_SERVER_CONFIG` to the configuration filename.
@@ -167,7 +169,7 @@ https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md
 
 ## Interface verification
 
-`python -m pytest -q` covers the API, SQLite persistence, lease fencing, human activity,
+`python -m pytest backend/tests -q` covers the API, SQLite persistence, lease fencing, human activity,
 CLI/web parity, document revisions and optimistic conflicts. For real browser
 acceptance, run a separate service with a server configuration pointing to disposable storage, then
 `WINGMAN_TEST_URL=http://127.0.0.1:57263 python scripts/browser_acceptance.py`.
@@ -198,7 +200,7 @@ bounded by `max_file_bytes`, and unsuccessful uploads do not publish records.
 Stop the old task service before importing. With the configured Python environment:
 
 ```sh
-python -m wingman_tasks.migrate --config server.local.json --source <legacy-record-directory>
+python -m wingman_tasks.migrate --config <server-config> --source <legacy-record-directory>
 ```
 
 The import preserves complete records, IDs, versions, leases and history in one
@@ -221,3 +223,29 @@ python scripts/service.py stop
 Use `--label` for multiple instances and `--python` to select the prepared
 interpreter. Supervisor definitions invoke Python directly and write logs to the
 configured directory. Verify the configured HTTP health endpoint after startup.
+
+## Project layout and component workflows
+
+This repository is one independent project. `backend/` owns its Python manifest,
+lockfile, installable `src/` package and tests. `frontend/` owns its JavaScript,
+styles, HTML, native Node build/check/test commands and lockfile. There is no
+shared parent manifest or sibling-source import. Future components belong inside
+this project only when needed.
+
+```sh
+uv sync --project backend --locked
+source backend/.venv/bin/activate
+python -m pytest backend/tests -q
+npm --prefix frontend ci
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+The frontend is built at deployment time; Node is not needed by the running
+Python server. `node frontend/tools.mjs build --out-dir <assets-directory>`
+selects another build destination. The server requires an explicit `frontend`
+path pointing to built assets, validated before storage is created. Configuration
+examples live in `config/examples/`; their paths resolve relative to those files,
+so adjust paths when saving your deployment's configuration elsewhere.
+`storage/` remains ignored at the project root.
