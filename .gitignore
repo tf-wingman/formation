@@ -8,6 +8,7 @@ __pycache__/
 .secret*
 *.local.*
 .local/
+/storage/
 data/
 runtime/
 *.log
