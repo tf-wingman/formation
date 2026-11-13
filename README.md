@@ -106,7 +106,7 @@ third-party services.
 
 ## CLI and terminal workspace
 
-After `uv sync`, use `wingman-tasks` (or `python -m wingman_tasks.cli`).
+After `uv sync --project backend` and activating `backend/.venv`, use `wingman-tasks` (or `python -m wingman_tasks.cli`).
 The CLI uses the same running HTTP service and records as the web app, including
 version checks, human attribution and evidence gates. It never bypasses the server's transactions. Global flags go **before** the command:
 
@@ -249,3 +249,8 @@ path pointing to built assets, validated before storage is created. Configuratio
 examples live in `config/examples/`; their paths resolve relative to those files,
 so adjust paths when saving your deployment's configuration elsewhere.
 `storage/` remains ignored at the project root.
+
+Project boundaries and storage decisions are recorded in
+`DIRECTIVES/SPECS/LAYOUT.md`. Build, package, independent CI and draft-release
+procedures live in `DIRECTIVES/RUNBOOKS/DEPLOYMENT.md`. The project owns its own
+`.github/workflows/` and does not require the other project's checkout.
