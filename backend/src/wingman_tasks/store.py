@@ -10,6 +10,8 @@ import uuid
 
 from pydantic import TypeAdapter
 
+from .persistence.schema import migrate
+
 from .models import Claim, Identifier, ProjectCreate, Recover, Renew, TaskCreate, TaskUpdate
 
 
@@ -34,18 +36,7 @@ class Store:
         db = self.connect()
         try:
             db.execute('pragma journal_mode=WAL')
-            db.executescript("""
-                create table if not exists records (
-                    kind text not null check (kind in ('projects', 'tasks', 'documents', 'files')),
-                    id text not null,
-                    value text not null check (json_valid(value)),
-                    primary key (kind, id)
-                );
-                create index if not exists records_project
-                    on records(kind, json_extract(value, '$.project_id'));
-                create index if not exists records_status
-                    on records(kind, json_extract(value, '$.status'));
-            """)
+            self.schema_version = migrate(db)
         finally:
             db.close()
 

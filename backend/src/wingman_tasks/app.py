@@ -147,7 +147,7 @@ def create_app(config: TasksConfig | None = None):
 
     @app.get('/health')
     def health():
-        return {'service': 'wingman-tasks', 'schema_version': 1}
+        return {'service': 'wingman-tasks', 'schema_version': store.schema_version}
 
     @app.get('/api/schema/tasks')
     def schema():
