@@ -13,6 +13,7 @@ from .models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Sta
 from .store import Conflict, Missing
 from .workspace import Workspace
 from .config import TasksConfig
+from .contract import API_HEADER, API_VERSION, Health, Project, Task, Document, ManagedFile
 from .models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProjectCreate,
                      HumanTaskCreate, HumanTaskUpdate, ProjectUpdate,
                      AgentDocumentCreate, AgentDocumentUpdate, Identity)
@@ -24,6 +25,16 @@ def create_app(config: TasksConfig | None = None):
         directory.mkdir(parents=True, exist_ok=True)
     store = Workspace(config.database)
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
+    @app.middleware('http')
+    async def api_version(request, call_next):
+        requested = request.headers.get(API_HEADER)
+        if requested is not None and requested != str(API_VERSION):
+            return JSONResponse(status_code=406, content={'detail': 'Unsupported Tasks API version'},
+                                headers={API_HEADER: str(API_VERSION)})
+        response = await call_next(request)
+        response.headers[API_HEADER] = str(API_VERSION)
+        return response
+
     app.state.store = store
     app.state.config = config
     web = config.frontend
@@ -37,55 +48,55 @@ def create_app(config: TasksConfig | None = None):
     def workspace():
         return store.snapshot()
 
-    @app.post('/api/workspace/projects')
+    @app.post('/api/workspace/projects', response_model=Project, response_model_exclude_unset=True)
     def human_create_project(request: HumanProjectCreate):
         return store.create('projects', request)
 
-    @app.patch('/api/workspace/projects/{project_id}')
+    @app.patch('/api/workspace/projects/{project_id}', response_model=Project, response_model_exclude_unset=True)
     def human_update_project(project_id: Identifier, request: ProjectUpdate):
         return store.update_project(project_id, request)
 
-    @app.post('/api/workspace/tasks')
+    @app.post('/api/workspace/tasks', response_model=Task, response_model_exclude_unset=True)
     def human_create_task(request: HumanTaskCreate):
         return store.create('tasks', request)
 
-    @app.patch('/api/workspace/tasks/{task_id}')
+    @app.patch('/api/workspace/tasks/{task_id}', response_model=Task, response_model_exclude_unset=True)
     def human_update_task(task_id: Identifier, request: HumanTaskUpdate):
         return store.update_human_task(task_id, request)
 
-    @app.post('/api/workspace/tasks/{task_id}/comments')
+    @app.post('/api/workspace/tasks/{task_id}/comments', response_model=Task, response_model_exclude_unset=True)
     def human_comment(task_id: Identifier, request: CommentCreate):
         return store.comment(task_id, request)
 
-    @app.get('/api/documents')
+    @app.get('/api/documents', response_model=list[Document], response_model_exclude_unset=True)
     def documents(project_id: Identifier | None = None):
         return store.list('documents', project_id=project_id)
 
-    @app.get('/api/documents/{document_id}')
+    @app.get('/api/documents/{document_id}', response_model=Document, response_model_exclude_unset=True)
     def document(document_id: Identifier):
         return store.get('documents', document_id)
 
-    @app.post('/api/workspace/documents')
+    @app.post('/api/workspace/documents', response_model=Document, response_model_exclude_unset=True)
     def create_document(request: DocumentCreate):
         return store.create_document(request)
 
-    @app.patch('/api/workspace/documents/{document_id}')
+    @app.patch('/api/workspace/documents/{document_id}', response_model=Document, response_model_exclude_unset=True)
     def update_document(document_id: Identifier, request: DocumentUpdate):
         return store.update_document(document_id, request)
 
-    @app.post('/api/documents')
+    @app.post('/api/documents', response_model=Document, response_model_exclude_unset=True)
     def agent_create_document(request: AgentDocumentCreate):
         return store.create_document(request, actor=request.actor)
 
-    @app.patch('/api/documents/{document_id}')
+    @app.patch('/api/documents/{document_id}', response_model=Document, response_model_exclude_unset=True)
     def agent_update_document(document_id: Identifier, request: AgentDocumentUpdate):
         return store.update_document(document_id, request, actor=request.actor)
 
-    @app.get('/api/files')
+    @app.get('/api/files', response_model=list[ManagedFile], response_model_exclude_unset=True)
     def files(document_id: Identifier | None = None):
         return store.list('files', **({'document_id': document_id} if document_id else {}))
 
-    @app.get('/api/files/{file_id}')
+    @app.get('/api/files/{file_id}', response_model=ManagedFile, response_model_exclude_unset=True)
     def file_metadata(file_id: Identifier):
         return store.get('files', file_id)
 
@@ -94,7 +105,7 @@ def create_app(config: TasksConfig | None = None):
         value = store.get('files', file_id)
         return FileResponse(config.files / file_id, filename=value['filename'], media_type='application/octet-stream')
 
-    @app.post('/api/files')
+    @app.post('/api/files', response_model=ManagedFile, response_model_exclude_unset=True)
     async def upload(request: Request, actor: Identity, filename: str, document_id: Identifier | None = None):
         if not filename.strip() or '/' in filename or chr(92) in filename or filename in {'.', '..'}:
             raise HTTPException(422, 'Filename must be a single nonempty name')
@@ -145,52 +156,52 @@ def create_app(config: TasksConfig | None = None):
     async def missing(request: Request, exc: Missing):
         return JSONResponse(status_code=404, content={'detail': f'Record not found: {exc.args[0]}'})
 
-    @app.get('/health')
+    @app.get('/health', response_model=Health)
     def health():
-        return {'service': 'wingman-tasks', 'schema_version': store.schema_version}
+        return Health(schema_version=store.schema_version)
 
     @app.get('/api/schema/tasks')
     def schema():
         return TaskCreate.model_json_schema()
 
-    @app.get('/api/projects')
+    @app.get('/api/projects', response_model=list[Project], response_model_exclude_unset=True)
     def projects():
         return store.list('projects')
 
-    @app.post('/api/projects')
+    @app.post('/api/projects', response_model=Project, response_model_exclude_unset=True)
     def create_project(request: ProjectCreate):
         return store.create('projects', request)
 
-    @app.get('/api/projects/{project_id}')
+    @app.get('/api/projects/{project_id}', response_model=Project, response_model_exclude_unset=True)
     def project(project_id: Identifier):
         return store.get('projects', project_id)
 
-    @app.get('/api/tasks')
+    @app.get('/api/tasks', response_model=list[Task], response_model_exclude_unset=True)
     def tasks(project_id: Identifier | None = None, status: Status | None = None,
               assignee: Actor | None = None, role: str | None = None):
         return store.list('tasks', project_id=project_id, status=status, assignee=assignee, role=role)
 
-    @app.post('/api/tasks')
+    @app.post('/api/tasks', response_model=Task, response_model_exclude_unset=True)
     def create_task(request: TaskCreate):
         return store.create('tasks', request)
 
-    @app.get('/api/tasks/{task_id}')
+    @app.get('/api/tasks/{task_id}', response_model=Task, response_model_exclude_unset=True)
     def task(task_id: Identifier):
         return store.get('tasks', task_id)
 
-    @app.patch('/api/tasks/{task_id}')
+    @app.patch('/api/tasks/{task_id}', response_model=Task, response_model_exclude_unset=True)
     def update(task_id: Identifier, request: TaskUpdate):
         return store.update(task_id, request)
 
-    @app.post('/api/tasks/{task_id}/claim')
+    @app.post('/api/tasks/{task_id}/claim', response_model=Task, response_model_exclude_unset=True)
     def claim(task_id: Identifier, request: Claim):
         return store.claim(task_id, request)
 
-    @app.post('/api/tasks/{task_id}/renew')
+    @app.post('/api/tasks/{task_id}/renew', response_model=Task, response_model_exclude_unset=True)
     def renew(task_id: Identifier, request: Renew):
         return store.renew(task_id, request)
 
-    @app.post('/api/tasks/{task_id}/recover')
+    @app.post('/api/tasks/{task_id}/recover', response_model=Task, response_model_exclude_unset=True)
     def recover(task_id: Identifier, request: Recover):
         return store.recover(task_id, request)
 
