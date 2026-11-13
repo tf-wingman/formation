@@ -1,7 +1,7 @@
 [project]
 name = "wingman-tasks"
 version = "0.1.0"
-description = "JSON task service for independently deployed Wingman nodes"
+description = "SQLite task service for independently deployed Wingman nodes"
 requires-python = ">=3.15.2"
 dependencies = ["fastapi>=0.162.0", "uvicorn>=0.54.0"]
 
