@@ -188,3 +188,16 @@ and SHA-256 in SQLite. List at `GET /api/files`; read metadata at
 `GET /api/files/{id}` and download at `GET /api/files/{id}/content`. IDs are
 server-generated; original filenames cannot select storage paths. Uploads are
 bounded by `max_file_bytes`, and unsuccessful uploads do not publish records.
+
+## Import existing JSON records
+
+Stop the old task service before importing. With the configured Python environment:
+
+```sh
+python -m wingman_tasks.migrate --config server.local.json --source <legacy-record-directory>
+```
+
+The import preserves complete records, IDs, versions, leases and history in one
+transaction. Repeating an identical import is safe; a conflicting or malformed
+record rolls back the whole import. The source directory is never changed.
+Keep the original records as a backup until the migrated service is verified.

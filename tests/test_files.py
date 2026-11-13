@@ -35,4 +35,3 @@ def test_failed_uploads_publish_neither_metadata_nor_files(tmp_path):
         assert client.post('/api/files', params=params, content=content).status_code == status
     assert client.get('/api/files').json() == []
     assert list(config.files.iterdir()) == []
-
