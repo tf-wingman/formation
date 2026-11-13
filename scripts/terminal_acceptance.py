@@ -12,8 +12,10 @@ import sys
 import termios
 import time
 
-base = os.environ.get("WINGMAN_TEST_URL", "http://127.0.0.1:57263")
+base = os.environ["WINGMAN_TEST_URL"]
 results = []
+artifacts = Path(os.environ["WINGMAN_TEST_ARTIFACTS"]).expanduser().resolve()
+artifacts.mkdir(parents=True, exist_ok=True)
 for theme in ["normal", "solarized", "monokai"]:
     for mode in ["light", "dark"]:
         master, slave = pty.openpty()
@@ -21,7 +23,7 @@ for theme in ["normal", "solarized", "monokai"]:
         environment = {
             **os.environ,
             "TERM": "xterm-256color",
-            "WINGMAN_TASKS_CONFIG": str(Path(".local/terminal-config.json").resolve()),
+            "WINGMAN_TASKS_CONFIG": str(artifacts / "terminal-config.json"),
         }
         process = subprocess.Popen(
             [
@@ -90,5 +92,4 @@ for theme in ["normal", "solarized", "monokai"]:
                 process.kill()
                 process.wait(timeout=5)
             os.close(master)
-Path(".local").mkdir(exist_ok=True)
-Path(".local/terminal-acceptance.json").write_text(json.dumps(results, indent=2))
+(artifacts / "terminal-acceptance.json").write_text(json.dumps(results, indent=2))

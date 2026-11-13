@@ -11,10 +11,12 @@ import subprocess
 import sys
 import uuid
 
-base = os.environ.get("WINGMAN_TEST_URL", "http://127.0.0.1:57263").rstrip("/")
+base = os.environ["WINGMAN_TEST_URL"].rstrip("/")
 session = "wingman-ui-" + uuid.uuid4().hex[:8]
 proof = "ui-" + uuid.uuid4().hex[:8]
 checks = []
+artifacts = Path(os.environ["WINGMAN_TEST_ARTIFACTS"]).expanduser().resolve()
+artifacts.mkdir(parents=True, exist_ok=True)
 
 
 def browser(*args):
@@ -69,7 +71,7 @@ def click(selector):
 try:
     browser(
         "--executable-path",
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        os.environ["WINGMAN_TEST_BROWSER_EXECUTABLE"],
         "--idle-timeout",
         "5m",
         "open",
@@ -179,7 +181,7 @@ try:
     click("#doc-form [type=submit]")
     wait('!document.querySelector("#editor").open')
     click("[data-doc]")
-    wait('document.querySelector("#revision")')
+    wait('document.querySelector("#revision")?.options.length===2')
     check(
         "document revision history",
         'document.querySelector("#revision").options.length===2',
@@ -227,21 +229,21 @@ try:
     wait('document.querySelector(".board")')
     browser("select", "#theme", "normal")
     browser("select", "#mode", "light")
-    browser("screenshot", str(Path(".local/workspace-normal-light.png").resolve()))
+    browser("screenshot", str(artifacts / "workspace-normal-light.png"))
     browser("select", "#theme", "monokai")
     browser("select", "#mode", "dark")
-    browser("screenshot", str(Path(".local/workspace-monokai-dark.png").resolve()))
+    browser("screenshot", str(artifacts / "workspace-monokai-dark.png"))
     browser("set", "viewport", "390", "844")
     check("mobile fits viewport", "document.documentElement.scrollWidth<=innerWidth")
     browser("set", "viewport", "320", "760")
     check(
         "small mobile fits viewport", "document.documentElement.scrollWidth<=innerWidth"
     )
-    browser("screenshot", str(Path(".local/workspace-mobile.png").resolve()))
+    browser("screenshot", str(artifacts / "workspace-mobile.png"))
     errors = browser("errors")
     print("Browser errors:", json.dumps(errors), flush=True)
     assert not errors.get("errors"), errors
-    output = Path(os.environ.get("WINGMAN_TEST_EVIDENCE", ".local/web-acceptance.json"))
+    output = artifacts / "web-acceptance.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         json.dumps(
@@ -251,7 +253,7 @@ try:
     )
     print(f"{len(checks)} real-browser checks passed")
 except Exception:
-    browser("screenshot", str(Path(".local/browser-failure.png").resolve()))
+    browser("screenshot", str(artifacts / "browser-failure.png"))
     print(browser("snapshot", "-i").get("snapshot"))
     raise
 finally:

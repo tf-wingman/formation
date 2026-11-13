@@ -171,8 +171,10 @@ https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md
 CLI/web parity, document revisions and optimistic conflicts. For real browser
 acceptance, run a separate service with a server configuration pointing to disposable storage, then
 `WINGMAN_TEST_URL=http://127.0.0.1:57263 python scripts/browser_acceptance.py`.
-It requires `agent-browser` and installed Google Chrome, uses its own temporary
-browser session, and writes private evidence below `.local/`. It creates test
+Set `WINGMAN_TEST_ARTIFACTS` to an explicit evidence directory and
+`WINGMAN_TEST_BROWSER_EXECUTABLE` to the installed Google Chrome executable.
+It requires `agent-browser`, uses its own temporary browser session, and writes
+private evidence only in the selected directory. It creates test
 records; use an isolated data root. No browser profiles or CDP endpoints are reused.
 
 ## Shared information and managed files
