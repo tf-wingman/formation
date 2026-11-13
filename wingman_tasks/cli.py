@@ -368,6 +368,8 @@ def execute(args, client):
                 )
                 data["project_id"] = args.project
         if kind == "documents":
+            if args.action == "create" and args.project:
+                raise ValueError("Project documents belong in the project repository; omit --project for shared notes")
             body = read_body(args)
             if body is not None:
                 data["body"] = body

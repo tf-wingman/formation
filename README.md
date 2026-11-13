@@ -126,7 +126,7 @@ wingman-tasks task edit welcome --editor
 wingman-tasks task check welcome 1 --evidence 'Observed the expected outcome'
 wingman-tasks task test welcome 1 --result passed --evidence 'Browser flow passed'
 wingman-tasks task history welcome
-wingman-tasks doc create --id launch-notes --project demo --title 'Launch notes' --body '# Launch'
+wingman-tasks doc create --id launch-notes --title 'Launch notes' --body '# Launch'
 wingman-tasks doc edit launch-notes --body-file notes.md
 wingman-tasks doc history launch-notes
 wingman-tasks doc revision launch-notes 1
@@ -144,7 +144,9 @@ and `--tests-json` supply structured results/evidence. `--editor` opens all muta
 fields as a JSON draft in `$VISUAL` or `$EDITOR` and sends only changed fields.
 Editor failures do not write to the service. Use `--version` to require a specific
 record version, including on moves, comments, archives and revision restores.
-Docs accept `--body-file -` for stdin; omit `--project` for workspace-wide docs.
+Docs accept `--body-file -` for stdin. New Tasks documents are shared; project
+specifications and notes must be saved in their repository directory. Legacy
+project-linked documents remain readable after import.
 
 The full-screen `ui` works in a terminal: `1/2/3` switch tickets/projects/docs,
 arrow keys select, Enter views a record, `E` edits in the configured editor,

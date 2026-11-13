@@ -157,6 +157,13 @@ class DocumentCreate(Model):
     title: Text
     body: Annotated[str, Field(max_length=200000)] = ''
 
+    @field_validator('project_id')
+    @classmethod
+    def shared_only(cls, value):
+        if value is not None:
+            raise ValueError('Project specifications and notes belong in the project repository; Tasks documents are shared')
+        return value
+
 
 class DocumentUpdate(HumanMutation):
     title: Text | None = None

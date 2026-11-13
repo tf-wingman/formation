@@ -487,7 +487,7 @@ async function openDoc(id = null) {
     show(
       "document",
       doc,
-      `${editorHeader(doc ? "Document · v" + doc.version : "New document")}<div class="editor-body"><form id="doc-form"><label class="field title">Title<input name="title" required maxlength="500" placeholder="Untitled document" value="${esc(doc?.title || "")}"></label>${!doc ? `<label class="field">Location<select name="project_id">${option("", "Workspace (shared)", state.project)}${state.projects.map((p) => option(p.id, p.name, state.project)).join("")}</select></label>` : `<p class="document-meta">${esc(state.projects.find((p) => p.id === doc.project_id)?.name || "Workspace")} · Updated ${time(doc.updated_at)} by human</p>`}<div class="tabs"><button type="button" class="quiet" data-action="doc-write">Write</button><button type="button" class="quiet" data-action="doc-preview">Preview</button></div><label class="field" id="doc-write">Markdown<textarea class="doc-body" name="body" placeholder="# A shared starting point\n\nWrite something useful…">${esc(doc?.body || "")}</textarea></label><div class="doc-preview" id="doc-preview" hidden></div>${doc ? `<label class="archive-toggle"><input name="archived" type="checkbox" ${doc.archived ? "checked" : ""}> Archived</label>` : ""}${footer(doc ? "Save document" : "Create document")}</form>${
+      `${editorHeader(doc ? "Document · v" + doc.version : "New document")}<div class="editor-body"><form id="doc-form"><label class="field title">Title<input name="title" required maxlength="500" placeholder="Untitled document" value="${esc(doc?.title || "")}"></label>${!doc ? `<p class="form-note">Shared workspace document. Project specifications and notes belong in the project repository.</p>` : `<p class="document-meta">${esc(state.projects.find((p) => p.id === doc.project_id)?.name || "Workspace")} · Updated ${time(doc.updated_at)} by human</p>`}<div class="tabs"><button type="button" class="quiet" data-action="doc-write">Write</button><button type="button" class="quiet" data-action="doc-preview">Preview</button></div><label class="field" id="doc-write">Markdown<textarea class="doc-body" name="body" placeholder="# A shared starting point\n\nWrite something useful…">${esc(doc?.body || "")}</textarea></label><div class="doc-preview" id="doc-preview" hidden></div>${doc ? `<label class="archive-toggle"><input name="archived" type="checkbox" ${doc.archived ? "checked" : ""}> Archived</label>` : ""}${footer(doc ? "Save document" : "Create document")}</form>${
         doc
           ? `<div class="revisions"><h3>Revision history</h3><label class="field">Revision<select id="revision">${[
               ...doc.history,
@@ -644,8 +644,12 @@ async function saveForm(form) {
         await api("/api/workspace/documents", "POST", {
           ...data,
           id: uid("doc"),
-          project_id: values.project_id || null,
+          project_id: null,
         });
+    }
+    if (form.getAttribute("id") === "doc-form") {
+      state.project = "";
+      state.view = "docs";
     }
     close(true);
     await refresh();

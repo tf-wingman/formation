@@ -35,3 +35,13 @@ def test_failed_uploads_publish_neither_metadata_nor_files(tmp_path):
         assert client.post('/api/files', params=params, content=content).status_code == status
     assert client.get('/api/files').json() == []
     assert list(config.files.iterdir()) == []
+
+
+def test_project_documents_are_rejected_in_human_and_agent_routes(tmp_path):
+    client = TestClient(create_app(config_for(tmp_path)))
+    data = dict(id='project-note', title='Project note', project_id='demo')
+    assert client.post('/api/workspace/documents', json=data).status_code == 422
+    response = client.post('/api/documents', json={**data, 'actor': 'Worker@node-a'})
+    assert response.status_code == 422
+    assert 'project repository' in response.text
+    assert client.get('/api/documents').json() == []

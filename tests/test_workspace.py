@@ -86,7 +86,7 @@ def test_projects_and_documents_revisions_archives_conflicts_and_restart(tmp_pat
     })
     assert response.json()['history'][-1]['actor'] == 'human'
     doc = client.post('/api/workspace/documents', json={
-        'id': 'start', 'project_id': 'demo', 'title': 'Getting started', 'body': '# Hello\nShared notes',
+        'id': 'start', 'title': 'Getting started', 'body': '# Hello\nShared notes',
     }).json()
     assert doc['created_by'] == 'human'
     assert client.patch('/api/workspace/documents/start', json={'expected_version': 1, 'body': 'Updated'}).status_code == 200
@@ -95,7 +95,7 @@ def test_projects_and_documents_revisions_archives_conflicts_and_restart(tmp_pat
     doc = TestClient(create_app(config_for(tmp_path))).get('/api/documents/start').json()
     assert [v['actor'] for v in doc['history']] == ['human'] * 3
     assert [v['details']['body'] for v in doc['history']] == ['# Hello\nShared notes', 'Updated', 'Updated']
-    assert client.post('/api/workspace/documents', json={'id': 'bad', 'project_id': 'missing', 'title': 'Bad'}).status_code == 404
+    assert client.post('/api/workspace/documents', json={'id': 'bad', 'project_id': 'missing', 'title': 'Bad'}).status_code == 422
     assert client.post('/api/workspace/documents', json={'id': '../outside', 'title': 'Bad'}).status_code == 422
 
 

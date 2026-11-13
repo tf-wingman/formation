@@ -110,8 +110,6 @@ def test_cli_docs_projects_revisions_and_full_text_search(tmp_path):
         "create",
         "--id",
         "notes",
-        "--project",
-        "launch",
         "--title",
         "Notes",
         "--body",
