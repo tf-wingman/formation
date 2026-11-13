@@ -15,7 +15,7 @@ from .models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProject
 
 def create_app(root: Path | None = None):
     root = root or Path(os.environ.get('WINGMAN_TASKS_ROOT', '~/workspace/wingman-data/tasks')).expanduser()
-    store = Workspace(root)
+    store = Workspace(root / "tasks.sqlite")
     app = FastAPI(title='Wingman Tasks', version='0.1.0')
     app.state.store = store
     web = Path(__file__).parent / 'web'

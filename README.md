@@ -1,8 +1,7 @@
 # Wingman Tasks
 
 An independent, unauthenticated HTTP service for project and task records shared
-by Wingman nodes. Each task is one JSON file; project records are separate JSON
-files. Agent identities use `agent-name@host-name`. Every mutation records the
+by Wingman nodes. SQLite stores project, task and document records in atomic transactions. Agent identities use `agent-name@host-name`. Every mutation records the
 actor, timestamp, action and version in the task's history.
 
 An optional `reviewer` identity designates the agent that must accept the task;
@@ -31,8 +30,8 @@ uv run python -m wingman_tasks
 Open http://127.0.0.1:57262/docs for the API console. To serve other machines,
 set `WINGMAN_TASKS_BIND` to the desired interface (for example `0.0.0.0`).
 `WINGMAN_TASKS_PORT` overrides the port; `WINGMAN_TASKS_ROOT` selects the private
-data directory (default `~/workspace/wingman-data/tasks`). Use a local filesystem
-for that directory; one authority serializes all changes using an OS file lock.
+data directory (default `~/workspace/wingman-data/tasks`). Use local storage for the database; SQLite transactions serialize mutations
+across server threads and processes.
 
 Create projects at `POST /api/projects` and tasks at `POST /api/tasks`. List or
 read records under `/api/projects` and `/api/tasks`. Task JSON creation schemas
@@ -156,13 +155,13 @@ Configuration lives in `~/.config/wingman-tasks/config.json` (override with
 Keep actual deployment URLs in local configuration, never committed examples.
 
 The command families, terminal board, shared docs and acceptance-focused workflow
-are inspired by Backlog.md. This service keeps the existing JSON authority and
+are inspired by Backlog.md. This service keeps the existing task authority and
 HTTP boundary rather than adopting a second Markdown task store. Reference:
 https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md
 
 ## Interface verification
 
-`uv run pytest -q` covers the API, JSON persistence, lease fencing, human activity,
+`uv run pytest -q` covers the API, SQLite persistence, lease fencing, human activity,
 CLI/web parity, document revisions and optimistic conflicts. For real browser
 acceptance, run a separate service with a disposable `WINGMAN_TASKS_ROOT`, then
 `WINGMAN_TEST_URL=http://127.0.0.1:57263 uv run python scripts/browser_acceptance.py`.

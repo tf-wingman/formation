@@ -40,7 +40,7 @@ def test_human_identity_is_fixed_and_durable(tmp_path):
     value = restarted.get('/api/tasks/task-1').json()
     assert value['history'][-1]['action'] == 'commented'
     assert value['history'][-1]['actor'] == 'human'
-    assert json.loads((tmp_path/'tasks/task-1.json').read_text()) == value
+    assert client.app.state.store.get('tasks', 'task-1') == value
     assert restarted.get('/api/workspace').json()['tasks'][0]['priority'] == 'high'
 
 
@@ -102,11 +102,12 @@ def test_new_metadata_keeps_old_create_replays_compatible(tmp_path):
     from wingman_tasks.store import digest
     client, _, _ = setup(tmp_path)
     # Simulate a persisted record made by the previous server schema.
-    path = tmp_path/'tasks/task-1.json'
-    value = json.loads(path.read_text())
+    store = client.app.state.store
+    value = store.get('tasks', 'task-1')
     old = task(actor='human', assignee='human').model_dump(exclude={'priority', 'labels', 'due_date', 'reviewer'})
     value['create_digest'] = digest(old)
-    path.write_text(json.dumps(value))
+    with store.locked():
+        store.write('tasks', value)
     assert client.post('/api/workspace/tasks', json=task().model_dump(exclude={'actor', 'assignee'})).status_code == 200
 
 

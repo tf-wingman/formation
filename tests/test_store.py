@@ -11,7 +11,7 @@ from test_models import task
 
 @pytest.fixture
 def store(tmp_path):
-    result = Store(tmp_path, clock=lambda: 1000)
+    result = Store(tmp_path / "tasks.sqlite", clock=lambda: 1000)
     result.create('projects', ProjectCreate(id='demo', name='Demo', objective='Build a page', actor='Butler@node-a'))
     result.create('tasks', task())
     return result
@@ -21,13 +21,13 @@ def claim(store, actor='Worker@node-a', version=1):
     return store.claim('task-1', Claim(actor=actor, expected_version=version, lease_seconds=15))
 
 
-def test_json_restart_idempotency_and_attribution(store):
+def test_sqlite_restart_idempotency_and_attribution(store):
     assert store.create('tasks', task())['version'] == 1
     with pytest.raises(Conflict):
         store.create('tasks', task(title='Different'))
     result = claim(store)
-    disk = json.loads((store.root / 'tasks/task-1.json').read_text())
-    assert disk == Store(store.root).get('tasks', 'task-1') == result
+    disk = store.get('tasks', 'task-1')
+    assert disk == Store(store.database).get('tasks', 'task-1') == result
     assert [h['actor'] for h in disk['history']] == ['TechMaster@node-a', 'Worker@node-a']
     assert [h['version'] for h in disk['history']] == [1, 2]
 
@@ -53,7 +53,7 @@ def process_claim(root, actor, output):
 def test_claim_lock_works_across_server_processes(store):
     context = multiprocessing.get_context('spawn')
     output = context.Queue()
-    processes = [context.Process(target=process_claim, args=(store.root, f'Worker{i}@node-a', output)) for i in range(3)]
+    processes = [context.Process(target=process_claim, args=(store.database, f'Worker{i}@node-a', output)) for i in range(3)]
     for process in processes:
         process.start()
     try:
@@ -174,11 +174,13 @@ def test_wrong_actor_stale_version_and_bypass_claim_are_rejected(store):
         store.update('task-1', TaskUpdate(actor='Worker@node-a', expected_version=1, token=value['lease']['token'], progress='Wrong version'))
 
 
-def test_failed_atomic_write_preserves_record(store, monkeypatch):
+def test_failed_transaction_rolls_back_written_record(store, monkeypatch):
+    write = store.write
     def fail(*args):
-        raise OSError('simulated disk failure')
-    monkeypatch.setattr('wingman_tasks.store.os.replace', fail)
+        write(*args)
+        raise OSError('simulated failure after SQL write')
+    monkeypatch.setattr(store, 'write', fail)
     with pytest.raises(OSError):
         claim(store)
     assert store.get('tasks', 'task-1')['version'] == 1
-    assert [p.name for p in (store.root / 'tasks').iterdir()] == ['task-1.json']
+    assert store.get('tasks', 'task-1')['lease'] is None

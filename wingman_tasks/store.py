@@ -1,11 +1,10 @@
-"""Local JSON authority with serialized, crash-safe mutations and fenced leases."""
+"""SQLite authority with atomic transactions and fenced task leases."""
 from contextlib import contextmanager
-import fcntl
 import hashlib
 import json
-import os
 from pathlib import Path
-import tempfile
+import sqlite3
+import threading
 import time
 import uuid
 
@@ -27,60 +26,84 @@ def digest(value):
 
 
 class Store:
-    def __init__(self, root: Path, clock=time.time):
-        self.root = root.expanduser().resolve()
+    def __init__(self, database: Path, clock=time.time):
+        self.database = database.expanduser().resolve()
         self.clock = clock
-        for name in ['projects', 'tasks', 'documents']:
-            directory = self.root / name
-            directory.mkdir(parents=True, exist_ok=True)
-            if directory.is_symlink():
-                raise ValueError('Data directories must be local directories')
+        self.local = threading.local()
+        self.database.parent.mkdir(parents=True, exist_ok=True)
+        db = self.connect()
+        try:
+            db.execute('pragma journal_mode=WAL')
+            db.executescript("""
+                create table if not exists records (
+                    kind text not null check (kind in ('projects', 'tasks', 'documents', 'files')),
+                    id text not null,
+                    value text not null check (json_valid(value)),
+                    primary key (kind, id)
+                );
+                create index if not exists records_project
+                    on records(kind, json_extract(value, '$.project_id'));
+                create index if not exists records_status
+                    on records(kind, json_extract(value, '$.status'));
+            """)
+        finally:
+            db.close()
+
+    def connect(self):
+        db = sqlite3.connect(self.database, timeout=30, isolation_level=None)
+        db.execute('pragma synchronous=FULL')
+        return db
 
     @contextmanager
     def locked(self):
-        # Open separately for each operation: separate threads/processes must
-        # contend for the same OS lock, including multiple server workers.
-        with (self.root / '.lock').open('a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+        # A connection belongs to one transaction and one thread. BEGIN IMMEDIATE
+        # serializes competing mutations across server threads and processes.
+        if getattr(self.local, 'connection', None) is not None:
+            yield
+            return
+        db = self.connect()
+        self.local.connection = db
+        try:
+            db.execute('begin immediate')
+            yield
+            db.execute('commit')
+        except BaseException:
+            if db.in_transaction:
+                db.execute('rollback')
+            raise
+        finally:
+            self.local.connection = None
+            db.close()
 
-    def path(self, kind, identifier):
-        if kind not in {'projects', 'tasks', 'documents'}:
+    def validate(self, kind, identifier=None):
+        if kind not in {'projects', 'tasks', 'documents', 'files'}:
             raise ValueError('Unknown record kind')
-        TypeAdapter(Identifier).validate_python(identifier)
-        path = self.root / kind / f'{identifier}.json'
-        if path.is_symlink():
-            raise ValueError('Record files must not be symlinks')
-        return path
+        if identifier is not None:
+            TypeAdapter(Identifier).validate_python(identifier)
+
+    def exists(self, kind, identifier):
+        self.validate(kind, identifier)
+        return self.local.connection.execute(
+            'select 1 from records where kind=? and id=?', (kind, identifier)).fetchone() is not None
+
+    def identifiers(self, kind):
+        self.validate(kind)
+        return [row[0] for row in self.local.connection.execute(
+            'select id from records where kind=? order by id', (kind,))]
 
     def read(self, kind, identifier):
-        try:
-            return json.loads(self.path(kind, identifier).read_text())
-        except FileNotFoundError:
-            raise Missing(identifier) from None
+        self.validate(kind, identifier)
+        row = self.local.connection.execute(
+            'select value from records where kind=? and id=?', (kind, identifier)).fetchone()
+        if row is None:
+            raise Missing(identifier)
+        return json.loads(row[0])
 
     def write(self, kind, value):
-        path = self.path(kind, value['id'])
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as stream:
-                temporary = Path(stream.name)
-                json.dump(value, stream, indent=2, ensure_ascii=False)
-                stream.write('\n')
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, path)
-            directory = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        self.validate(kind, value['id'])
+        self.local.connection.execute(
+            'insert into records values (?,?,?) on conflict(kind,id) do update set value=excluded.value',
+            (kind, value['id'], json.dumps(value, ensure_ascii=False)))
 
     def event(self, value, actor, action, details):
         value['version'] += 1
@@ -133,7 +156,7 @@ class Store:
         if kind not in {'tasks', 'projects', 'documents'}:
             raise ValueError('Unknown record kind')
         with self.locked():
-            values = [self.read(kind, path.stem) for path in sorted((self.root / kind).glob('*.json'))]
+            values = [self.read(kind, identifier) for identifier in self.identifiers(kind)]
             return [value for value in values
                     if all(value.get(key) == val for key, val in filters.items() if val is not None)]
 

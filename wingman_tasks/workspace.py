@@ -100,7 +100,7 @@ class Workspace(Store):
 
     def create_document(self, request):
         with self.locked():
-            if self.path('documents', request.id).exists():
+            if self.exists('documents', request.id):
                 raise Conflict('Document ID already exists')
             if request.project_id:
                 self.read('projects', request.project_id)
@@ -131,6 +131,6 @@ class Workspace(Store):
                 'documents': ['id', 'project_id', 'title', 'body', 'archived', 'version', 'updated_at'],
             }
             for kind, keys in fields.items():
-                result[kind] = [{key: value.get(key) for key in keys} for path in sorted((self.root / kind).glob('*.json'))
-                                for value in [self.read(kind, path.stem)]]
+                result[kind] = [{key: value.get(key) for key in keys} for identifier in self.identifiers(kind)
+                                for value in [self.read(kind, identifier)]]
             return result
