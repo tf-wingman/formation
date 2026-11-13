@@ -254,3 +254,7 @@ Project boundaries and storage decisions are recorded in
 `DIRECTIVES/SPECS/LAYOUT.md`. Build, package, independent CI and draft-release
 procedures live in `DIRECTIVES/RUNBOOKS/DEPLOYMENT.md`. The project owns its own
 `.github/workflows/` and does not require the other project's checkout.
+
+Task roles include ProductMaster, TechMaster, Worker, CorporateFixer, Seeker and
+Hunter across the API, CLI and web editor. Ego and Minion threads are local to
+Wingman and do not create canonical task records.
