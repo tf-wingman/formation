@@ -162,3 +162,11 @@ class DocumentUpdate(HumanMutation):
     title: Text | None = None
     body: Annotated[str, Field(max_length=200000)] | None = None
     archived: bool | None = None
+
+
+class AgentDocumentCreate(DocumentCreate):
+    actor: Actor
+
+
+class AgentDocumentUpdate(DocumentUpdate):
+    actor: Actor

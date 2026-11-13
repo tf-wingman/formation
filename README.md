@@ -172,3 +172,19 @@ acceptance, run a separate service with a server configuration pointing to dispo
 It requires `agent-browser` and installed Google Chrome, uses its own temporary
 browser session, and writes private evidence below `.local/`. It creates test
 records; use an isolated data root. No browser profiles or CDP endpoints are reused.
+
+## Shared information and managed files
+
+Project-specific specifications, notes and development/build files belong in the
+project repository. Shared or non-project notes can be stored in Tasks documents.
+Agent clients use `POST /api/documents` and `PATCH /api/documents/{id}` with an
+attributed `actor` and optimistic versions. Human workspace routes retain their
+server-assigned human attribution. Document revisions remain in SQLite history.
+
+Upload a shared attachment with `POST /api/files?actor=human&filename=note.txt`
+and a raw request body, optionally supplying `document_id`. The server stores
+content in the configured `files` directory and metadata, attribution, byte count
+and SHA-256 in SQLite. List at `GET /api/files`; read metadata at
+`GET /api/files/{id}` and download at `GET /api/files/{id}/content`. IDs are
+server-generated; original filenames cannot select storage paths. Uploads are
+bounded by `max_file_bytes`, and unsuccessful uploads do not publish records.

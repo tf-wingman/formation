@@ -153,7 +153,7 @@ class Store:
             return self.read(kind, identifier)
 
     def list(self, kind, **filters):
-        if kind not in {'tasks', 'projects', 'documents'}:
+        if kind not in {'tasks', 'projects', 'documents', 'files'}:
             raise ValueError('Unknown record kind')
         with self.locked():
             values = [self.read(kind, identifier) for identifier in self.identifiers(kind)]

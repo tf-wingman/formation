@@ -5,7 +5,7 @@ from .store import Conflict, Store
 class Workspace(Store):
     @staticmethod
     def changes(request, nullable=()):
-        changes = request.model_dump(exclude={'expected_version'}, exclude_unset=True)
+        changes = request.model_dump(exclude={'expected_version', 'actor'}, exclude_unset=True)
         if not changes:
             raise Conflict('No changes supplied')
         if any(value is None and key not in nullable for key, value in changes.items()):
@@ -98,25 +98,25 @@ class Workspace(Store):
             self.write('tasks', value)
             return value
 
-    def create_document(self, request):
+    def create_document(self, request, actor="human"):
         with self.locked():
             if self.exists('documents', request.id):
                 raise Conflict('Document ID already exists')
             if request.project_id:
                 self.read('projects', request.project_id)
-            value = request.model_dump()
-            value.update(schema_version=1, version=0, created_by='human', created_at=self.clock(),
+            value = request.model_dump(exclude={'actor'})
+            value.update(schema_version=1, version=0, created_by=actor, created_at=self.clock(),
                          history=[], archived=False)
-            self.event(value, 'human', 'created', {'title': value['title'], 'body': value['body'], 'archived': False})
+            self.event(value, actor, 'created', {'title': value['title'], 'body': value['body'], 'archived': False})
             self.write('documents', value)
             return value
 
-    def update_document(self, identifier, request):
+    def update_document(self, identifier, request, actor="human"):
         with self.locked():
             value = self.read('documents', identifier)
             self.version(value, request.expected_version)
             value.update(self.changes(request))
-            self.event(value, 'human', 'edited', {key: value[key] for key in ['title', 'body', 'archived']})
+            self.event(value, actor, 'edited', {key: value[key] for key in ['title', 'body', 'archived']})
             self.write('documents', value)
             return value
 
