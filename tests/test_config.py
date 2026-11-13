@@ -35,3 +35,11 @@ def test_paths_resolve_from_config_not_working_directory(tmp_path, monkeypatch):
     assert not (tmp_path / 'storage').exists()
     app = create_app(config)
     assert app.state.store.database.exists()
+
+
+def test_invalid_storage_paths_fail_validation(tmp_path):
+    values = dict(bind='127.0.0.1', port=57262, database=tmp_path/'tasks.sqlite',
+                  files=tmp_path/'files', tmp=tmp_path/'tmp', logs=tmp_path/'logs')
+    for changes in [dict(database=tmp_path), dict(files=None), dict(tmp=tmp_path/'files')]:
+        with pytest.raises(ValidationError):
+            TasksConfig(**{**values, **changes})

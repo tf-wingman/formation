@@ -19,7 +19,7 @@ class TasksConfig(BaseModel):
     @field_validator('database', 'files', 'tmp', 'logs', mode='before')
     @classmethod
     def path(cls, value, info: ValidationInfo):
-        if not str(value).strip():
+        if not isinstance(value, (str, os.PathLike)) or not str(value).strip():
             raise ValueError('Path must not be empty')
         path = Path(value).expanduser()
         if not path.is_absolute():
@@ -31,6 +31,11 @@ class TasksConfig(BaseModel):
 
     @model_validator(mode='after')
     def separate_storage(self):
+        if self.database.exists() and not self.database.is_file():
+            raise ValueError('Database must be a file')
+        for path in [self.files, self.tmp, self.logs]:
+            if path.exists() and not path.is_dir():
+                raise ValueError('Storage paths must be directories')
         paths = [self.files, self.tmp, self.logs]
         for index, path in enumerate(paths):
             if any(path == other or path in other.parents or other in path.parents for other in paths[index + 1:]):
