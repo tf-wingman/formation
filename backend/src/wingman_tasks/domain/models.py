@@ -52,7 +52,7 @@ class TaskCreate(Model):
     title: Text
     description: Text
     actor: Identity
-    role: Literal['ProductMaster', 'TechMaster', 'Worker'] = 'Worker'
+    role: Literal['ProductMaster', 'TechMaster', 'Worker', 'CorporateFixer', 'Seeker', 'Hunter'] = 'Worker'
     assignee: Identity | None = None
     reviewer: Actor | None = None
     parent_id: Identifier | None = None
@@ -67,7 +67,7 @@ class TaskCreate(Model):
     def valid_dependencies(self):
         if self.reviewer and self.reviewer == self.assignee:
             raise ValueError('Assignee and reviewer must be different agents')
-        if self.reviewer and self.reviewer.split('@')[0] not in {'ProductMaster', 'TechMaster', 'Worker'}:
+        if self.reviewer and self.reviewer.split('@')[0] not in {'ProductMaster', 'TechMaster', 'Worker', 'CorporateFixer', 'Seeker', 'Hunter'}:
             raise ValueError('Reviewer must name a supported agent role and host')
         if self.id in self.depends_on or self.parent_id == self.id:
             raise ValueError('A task cannot depend on or parent itself')
@@ -137,7 +137,7 @@ class HumanTaskUpdate(HumanMutation):
     progress: Annotated[str, Field(max_length=50000)] | None = None
     assignee: Identity | None = None
     reviewer: Actor | None = None
-    role: Literal['ProductMaster', 'TechMaster', 'Worker'] | None = None
+    role: Literal['ProductMaster', 'TechMaster', 'Worker', 'CorporateFixer', 'Seeker', 'Hunter'] | None = None
     priority: Literal['urgent', 'high', 'medium', 'low'] | None = None
     labels: list[Annotated[str, Field(min_length=1, max_length=40)]] | None = Field(default=None, max_length=20)
     due_date: Annotated[str, Field(pattern=r'^\d{4}-\d{2}-\d{2}$')] | None = None
