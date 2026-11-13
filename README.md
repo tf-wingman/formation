@@ -205,3 +205,19 @@ The import preserves complete records, IDs, versions, leases and history in one
 transaction. Repeating an identical import is safe; a conflicting or malformed
 record rolls back the whole import. The source directory is never changed.
 Keep the original records as a backup until the migrated service is verified.
+
+## Local service supervisor
+
+Tasks owns its deployment tooling; a Wingman checkout is not required. Prepare
+the Python environment, then run its own manager from this checkout:
+
+```sh
+python scripts/service.py start --config <server-config> --unit-dir <user-service-directory>
+python scripts/service.py status
+python scripts/service.py restart --config <server-config> --unit-dir <user-service-directory>
+python scripts/service.py stop
+```
+
+Use `--label` for multiple instances and `--python` to select the prepared
+interpreter. Supervisor definitions invoke Python directly and write logs to the
+configured directory. Verify the configured HTTP health endpoint after startup.
