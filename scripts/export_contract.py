@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import tempfile
 
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 from wingman_tasks.config import TasksConfig
-from wingman_tasks.contract import API_VERSION
+from wingman_tasks.api.contract import API_VERSION
 
 
 def export():

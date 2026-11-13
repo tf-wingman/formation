@@ -3,7 +3,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .models import Criterion, Identifier, Identity, Status, TestCase
+from wingman_tasks.domain.models import Criterion, Identifier, Identity, Status, TestCase
 
 API_VERSION = 1
 API_HEADER = 'Wingman-Tasks-API'

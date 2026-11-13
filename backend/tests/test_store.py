@@ -4,8 +4,8 @@ import multiprocessing
 
 import pytest
 
-from wingman_tasks.models import Claim, ProjectCreate, Recover, Renew, TaskUpdate
-from wingman_tasks.store import Conflict, Missing, Store
+from wingman_tasks.domain.models import Claim, ProjectCreate, Recover, Renew, TaskUpdate
+from wingman_tasks.application.tasks import Conflict, Missing, Store
 from test_models import task
 
 

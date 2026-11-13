@@ -1,5 +1,5 @@
 """Human workspace mutations: explicit attribution, optimistic edits and revisions."""
-from .store import Conflict, Store
+from wingman_tasks.application.tasks import Conflict, Store
 
 
 class Workspace(Store):

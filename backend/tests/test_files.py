@@ -3,7 +3,7 @@ import hashlib
 from fastapi.testclient import TestClient
 
 from support import config_for
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 
 
 def test_shared_agent_documents_and_managed_files_survive_restart(tmp_path):

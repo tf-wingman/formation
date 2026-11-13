@@ -3,7 +3,7 @@ import json
 import pytest
 
 from wingman_tasks.migrate import import_json
-from wingman_tasks.store import Conflict, Store
+from wingman_tasks.application.tasks import Conflict, Store
 
 
 def test_legacy_import_is_exact_idempotent_and_transactional(tmp_path):

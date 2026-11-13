@@ -9,12 +9,12 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Status, TaskCreate, TaskUpdate
-from .store import Conflict, Missing
-from .workspace import Workspace
-from .config import TasksConfig
-from .contract import API_HEADER, API_VERSION, Health, Project, Task, Document, ManagedFile
-from .models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProjectCreate,
+from wingman_tasks.domain.models import Actor, Claim, Identifier, ProjectCreate, Recover, Renew, Status, TaskCreate, TaskUpdate
+from wingman_tasks.application.tasks import Conflict, Missing
+from wingman_tasks.application.workspace import Workspace
+from wingman_tasks.config import TasksConfig
+from wingman_tasks.api.contract import API_HEADER, API_VERSION, Health, Project, Task, Document, ManagedFile
+from wingman_tasks.domain.models import (CommentCreate, DocumentCreate, DocumentUpdate, HumanProjectCreate,
                      HumanTaskCreate, HumanTaskUpdate, ProjectUpdate,
                      AgentDocumentCreate, AgentDocumentUpdate, Identity)
 

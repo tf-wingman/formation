@@ -2,7 +2,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 from support import config_for
 from test_models import task
 
@@ -100,7 +100,7 @@ def test_projects_and_documents_revisions_archives_conflicts_and_restart(tmp_pat
 
 
 def test_new_metadata_keeps_old_create_replays_compatible(tmp_path):
-    from wingman_tasks.store import digest
+    from wingman_tasks.application.tasks import digest
     client, _, _ = setup(tmp_path)
     # Simulate a persisted record made by the previous server schema.
     store = client.app.state.store

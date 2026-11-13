@@ -9,7 +9,7 @@ from support import config_for
 import pytest
 from pydantic import ValidationError
 
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 from wingman_tasks.config import TasksConfig
 
 

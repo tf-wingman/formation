@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from wingman_tasks.persistence.schema import Migration, SchemaError, migrate, migrations
-from wingman_tasks.store import Store
+from wingman_tasks.application.tasks import Store
 
 
 def connection(path):

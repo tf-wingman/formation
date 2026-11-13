@@ -3,8 +3,8 @@ import argparse
 
 import uvicorn
 
-from .app import create_app
-from .config import TasksConfig
+from wingman_tasks.api.app import create_app
+from wingman_tasks.config import TasksConfig
 
 
 def main():

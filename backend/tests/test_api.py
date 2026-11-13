@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from fastapi.testclient import TestClient
 
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 from support import config_for
 from test_models import task
 

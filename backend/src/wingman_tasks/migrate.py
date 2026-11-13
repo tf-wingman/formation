@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from .config import TasksConfig
-from .store import Conflict, Store
+from wingman_tasks.config import TasksConfig
+from wingman_tasks.application.tasks import Conflict, Store
 
 
 def import_json(source: Path, store: Store):

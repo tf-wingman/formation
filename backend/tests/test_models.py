@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from wingman_tasks.models import TaskCreate
+from wingman_tasks.domain.models import TaskCreate
 
 
 def task(**changes):

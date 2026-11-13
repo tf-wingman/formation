@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 from support import config_for
 from wingman_tasks.cli import PALETTES, board_markdown, clean, execute, main, parser
 

@@ -1,5 +1,4 @@
 from pathlib import Path
-import shutil
 
 from wingman_tasks.config import TasksConfig
 

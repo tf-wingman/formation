@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from support import config_for
-from wingman_tasks.app import create_app
+from wingman_tasks.api.app import create_app
 
 
 def test_owned_openapi_artifact_matches_current_routes():
