@@ -9,12 +9,12 @@ from wingman_tasks.api.app import create_app
 def test_shared_agent_documents_and_managed_files_survive_restart(tmp_path):
     config = config_for(tmp_path)
     client = TestClient(create_app(config))
-    doc = client.post('/api/documents', json=dict(id='shared-note', title='Shared note', body='Network notes', actor='Butler@node-a')).json()
+    doc = client.post('/api/documents', json=dict(id='shared-note', title='Shared note', body='Network notes', actor='Wingman@node-a')).json()
     assert doc['project_id'] is None
-    edited = client.patch('/api/documents/shared-note', json=dict(expected_version=1, body='Updated', actor='TechMaster@node-a')).json()
-    assert edited['history'][-1]['actor'] == 'TechMaster@node-a'
+    edited = client.patch('/api/documents/shared-note', json=dict(expected_version=1, body='Updated', actor='TechnicalManager@node-a')).json()
+    assert edited['history'][-1]['actor'] == 'TechnicalManager@node-a'
     assert 'actor' not in edited
-    uploaded = client.post('/api/files', params=dict(filename='note.txt', actor='Butler@node-a', document_id=doc['id']), content=b'shared attachment')
+    uploaded = client.post('/api/files', params=dict(filename='note.txt', actor='Wingman@node-a', document_id=doc['id']), content=b'shared attachment')
     assert uploaded.status_code == 200, uploaded.text
     value = uploaded.json()
     assert value['sha256'] == hashlib.sha256(b'shared attachment').hexdigest()

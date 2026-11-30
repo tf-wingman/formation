@@ -79,7 +79,7 @@ def main():
                             with opener.open(url+path) as response:
                                 assert response.read() == (assets/path.removeprefix(mount)).read_bytes()
                     if MODULE=='wingman_tasks':
-                        assert health['api_version'] == health['schema_version'] == 1
+                        assert health['api_version'] == 2 and health['schema_version'] == 2
                         if run == 0:
                             request = urllib.request.Request(url+'/api/workspace/projects',
                                 data=json.dumps(dict(id='smoke',name='Smoke',objective='Restart durability')).encode(),

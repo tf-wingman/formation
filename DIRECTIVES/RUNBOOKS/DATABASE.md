@@ -20,3 +20,10 @@ managed-file directory. Deploy and verify health, records and file checksums.
 Downgrades are not automatic: restore a consistent database and files backup
 with its matching backend version. Never copy only the main database file while
 WAL writes are active. Keep backups and migration evidence outside Git.
+
+Migration 0002 introduces the current agent roles. It preserves history and evidence,
+advances affected task versions, and revokes leases. Affected unfinished tasks are
+blocked under human ownership for explicit reassignment; completed/canceled tasks
+remain terminal with their historical actors. Use the normal backup procedure and
+deploy API v2 consumers together with this server; do not run old fleet executors
+against the migrated service.

@@ -5,18 +5,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from wingman_tasks.domain.models import Criterion, Identifier, Identity, Status, TestCase
 
-API_VERSION = 1
+API_VERSION = 2
 API_HEADER = 'Wingman-Tasks-API'
 
 
 class Health(BaseModel):
     service: Literal['wingman-tasks'] = 'wingman-tasks'
-    api_version: Literal[1] = API_VERSION
+    api_version: Literal[2] = API_VERSION
     schema_version: int
 
 
 class Record(BaseModel):
-    # Extension fields remain visible to old clients; v1 additions are additive.
+    # Extension fields remain visible to old clients; v2 additions are additive.
     model_config = ConfigDict(extra='allow')
     id: Identifier
     version: int = Field(ge=1)

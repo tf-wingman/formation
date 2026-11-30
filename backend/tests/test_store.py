@@ -12,7 +12,7 @@ from test_models import task
 @pytest.fixture
 def store(tmp_path):
     result = Store(tmp_path / "tasks.sqlite", clock=lambda: 1000)
-    result.create('projects', ProjectCreate(id='demo', name='Demo', objective='Build a page', actor='Butler@node-a'))
+    result.create('projects', ProjectCreate(id='demo', name='Demo', objective='Build a page', actor='Wingman@node-a'))
     result.create('tasks', task())
     return result
 
@@ -28,7 +28,7 @@ def test_sqlite_restart_idempotency_and_attribution(store):
     result = claim(store)
     disk = store.get('tasks', 'task-1')
     assert disk == Store(store.database).get('tasks', 'task-1') == result
-    assert [h['actor'] for h in disk['history']] == ['TechMaster@node-a', 'Worker@node-a']
+    assert [h['actor'] for h in disk['history']] == ['TechnicalManager@node-a', 'Worker@node-a']
     assert [h['version'] for h in disk['history']] == [1, 2]
 
 
@@ -73,7 +73,7 @@ def test_expired_lease_requires_explicit_recovery_and_fences_old_owner(store):
         claim(store, version=2)
     with pytest.raises(Conflict, match='expired or fenced'):
         store.renew('task-1', Renew(actor='Worker@node-a', token=old_token))
-    recovered = store.recover('task-1', Recover(actor='TechMaster@node-a', expected_version=2, reason='Inspected workspace; safe to retry'))
+    recovered = store.recover('task-1', Recover(actor='TechnicalManager@node-a', expected_version=2, reason='Inspected workspace; safe to retry'))
     value = claim(store, 'Worker@node-b', recovered['version'])
     assert value['lease_generation'] == 2
     with pytest.raises(Conflict, match='expired or fenced'):
@@ -83,7 +83,7 @@ def test_expired_lease_requires_explicit_recovery_and_fences_old_owner(store):
 def test_recovery_cannot_take_live_work(store):
     claim(store)
     with pytest.raises(Conflict):
-        store.recover('task-1', Recover(actor='TechMaster@node-a', expected_version=2, reason='takeover'))
+        store.recover('task-1', Recover(actor='TechnicalManager@node-a', expected_version=2, reason='takeover'))
 
 
 def test_evidence_and_independent_review_are_required(store):
@@ -101,9 +101,9 @@ def test_evidence_and_independent_review_are_required(store):
                      'result': 'passed', 'evidence': 'HTTP and browser check passed'}]))
     with pytest.raises(Conflict, match='different reviewing actor'):
         store.update('task-1', TaskUpdate(actor='Worker@node-a', expected_version=value['version'], status='done'))
-    value = store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=value['version'], status='done', progress='Reviewed'))
+    value = store.update('task-1', TaskUpdate(actor='TechnicalManager@node-a', expected_version=value['version'], status='done', progress='Reviewed'))
     assert value['status'] == 'done'
-    assert value['history'][-1]['actor'] == 'TechMaster@node-a'
+    assert value['history'][-1]['actor'] == 'TechnicalManager@node-a'
     assert value['lease'] is None
 
 
@@ -119,17 +119,17 @@ def test_review_can_receive_pending_checks_but_completion_cannot_skip_them(store
     assert submitted['lease'] is None
     assert submitted['submitted_by'] == 'Worker@node-a'
     with pytest.raises(Conflict, match='passing evidence'):
-        store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'], status='done'))
-    reviewed = store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'],
+        store.update('task-1', TaskUpdate(actor='TechnicalManager@node-a', expected_version=submitted['version'], status='done'))
+    reviewed = store.update('task-1', TaskUpdate(actor='TechnicalManager@node-a', expected_version=submitted['version'],
         done_criteria=[{'text': 'The greeting is visible', 'met': True, 'evidence': 'Reviewer observed the greeting'}],
         test_cases=[{'name': 'Greeting', 'steps': 'Open the page', 'expected': 'Greeting visible',
                      'result': 'passed', 'evidence': 'Independent browser check passed'}]))
-    completed = store.update('task-1', TaskUpdate(actor='TechMaster@node-a', expected_version=reviewed['version'], status='done'))
+    completed = store.update('task-1', TaskUpdate(actor='TechnicalManager@node-a', expected_version=reviewed['version'], status='done'))
     assert completed['status'] == 'done'
 
 
 def test_designated_remote_reviewer_controls_acceptance(store):
-    store.create('tasks', task(id='reviewed', assignee='Worker@node-a', reviewer='TechMaster@node-b'))
+    store.create('tasks', task(id='reviewed', assignee='Worker@node-a', reviewer='TechnicalManager@node-b'))
     value = store.claim('reviewed', Claim(actor='Worker@node-a', expected_version=1))
     submitted = store.update('reviewed', TaskUpdate(actor='Worker@node-a', expected_version=2,
         token=value['lease']['token'], status='review',
@@ -137,17 +137,17 @@ def test_designated_remote_reviewer_controls_acceptance(store):
         test_cases=[{'name': 'Greeting', 'steps': 'Open the page', 'expected': 'Greeting visible',
                      'result': 'passed', 'evidence': 'Author browser check passed'}]))
     with pytest.raises(Conflict, match='designated reviewer'):
-        store.update('reviewed', TaskUpdate(actor='TechMaster@node-a', expected_version=submitted['version'], status='done'))
-    accepted = store.update('reviewed', TaskUpdate(actor='TechMaster@node-b', expected_version=submitted['version'], status='done'))
-    assert accepted['history'][-1]['actor'] == 'TechMaster@node-b'
+        store.update('reviewed', TaskUpdate(actor='TechnicalManager@node-a', expected_version=submitted['version'], status='done'))
+    accepted = store.update('reviewed', TaskUpdate(actor='TechnicalManager@node-b', expected_version=submitted['version'], status='done'))
+    assert accepted['history'][-1]['actor'] == 'TechnicalManager@node-b'
 
 
 def test_designated_reviewer_cannot_be_assigned_or_claim_work(store):
-    store.create('tasks', task(id='reviewed', reviewer='TechMaster@node-b'))
+    store.create('tasks', task(id='reviewed', reviewer='TechnicalManager@node-b'))
     with pytest.raises(Conflict, match='designated reviewer'):
-        store.claim('reviewed', Claim(actor='TechMaster@node-b', expected_version=1))
+        store.claim('reviewed', Claim(actor='TechnicalManager@node-b', expected_version=1))
     with pytest.raises(Conflict, match='different agents'):
-        store.update('reviewed', TaskUpdate(actor='Butler@node-a', expected_version=1, assignee='TechMaster@node-b'))
+        store.update('reviewed', TaskUpdate(actor='Wingman@node-a', expected_version=1, assignee='TechnicalManager@node-b'))
 
 
 def test_unready_dependency_prevents_claim(store):
@@ -159,7 +159,7 @@ def test_unready_dependency_prevents_claim(store):
 def test_missing_and_cross_project_dependencies(store):
     with pytest.raises(Missing):
         store.create('tasks', task(id='task-2', depends_on=['missing']))
-    store.create('projects', ProjectCreate(id='other', name='Other', objective='Other', actor='Butler@node-a'))
+    store.create('projects', ProjectCreate(id='other', name='Other', objective='Other', actor='Wingman@node-a'))
     with pytest.raises(Conflict):
         store.create('tasks', task(id='task-2', project_id='other', depends_on=['task-1']))
 

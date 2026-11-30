@@ -10,7 +10,7 @@ from test_models import task
 def setup(tmp_path):
     client = TestClient(create_app(config_for(tmp_path)))
     assert client.post('/api/projects', json={
-        'id': 'demo', 'name': 'Demo', 'objective': 'Build a page', 'actor': 'Butler@node-a',
+        'id': 'demo', 'name': 'Demo', 'objective': 'Build a page', 'actor': 'Wingman@node-a',
     }).status_code == 200
     assert client.post('/api/tasks', json=task().model_dump()).status_code == 200
     return client
@@ -60,7 +60,7 @@ def test_api_serializes_claims_and_attributes_progress(tmp_path):
 def test_api_does_not_allow_assigned_work_to_be_stolen(tmp_path):
     client = setup(tmp_path)
     assert client.patch('/api/tasks/task-1', json={
-        'actor': 'TechMaster@node-a', 'expected_version': 1, 'assignee': 'Worker@node-b',
+        'actor': 'TechnicalManager@node-a', 'expected_version': 1, 'assignee': 'Worker@node-b',
     }).status_code == 200
     response = client.post('/api/tasks/task-1/claim', json={'actor': 'Worker@node-a', 'expected_version': 2})
     assert response.status_code == 409

@@ -44,7 +44,7 @@ jobs:
           npm --prefix frontend test
           npm --prefix frontend run build
       - name: Check owned API contract
-        run: backend/.venv/bin/python scripts/export_contract.py --output contracts/openapi-v1.json --check
+        run: backend/.venv/bin/python scripts/export_contract.py --output contracts/openapi-v2.json --check
       - name: Build and exercise installed wheel
         run: |
           uv build --project backend

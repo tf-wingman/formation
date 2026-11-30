@@ -131,7 +131,7 @@ def parser():
                 )
                 sub.add_argument("--owner", help="human (default), or an agent@host")
                 sub.add_argument(
-                    "--role", choices=["Worker", "TechMaster", "ProductMaster", "CorporateFixer", "Seeker", "Hunter"]
+                    "--role", choices=["Worker", "TechnicalManager", "ProductManager", "Operator", "ProjectManager"]
                 )
                 sub.add_argument("--reviewer", help="agent@host; empty string clears")
                 sub.add_argument(
