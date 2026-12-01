@@ -245,6 +245,7 @@ Project boundaries and storage decisions are recorded in
 procedures live in `DIRECTIVES/RUNBOOKS/DEPLOYMENT.md`. The project owns its own
 `.github/workflows/` and does not require the other project's checkout.
 
-Task roles include ProjectManager, ProductManager, TechnicalManager, Worker and
-Operator across the API, CLI and web editor. Lead and Worker threads are local to
+Task roles are agent definition IDs configured in Wingman, such as ProjectManager,
+Worker or a domain specialist. Formation accepts valid actor-compatible IDs across
+the API, CLI and web editor; it does not maintain a second agent registry. Lead and Worker threads are local to
 Wingman and do not create canonical task records.

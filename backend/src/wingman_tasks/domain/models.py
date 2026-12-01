@@ -9,6 +9,7 @@ Identifier = Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")]
 Actor = Annotated[str, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}@[a-zA-Z0-9][a-zA-Z0-9_.-]{0,252}$")]
 Identity = Actor | Literal['human']
 Text = Annotated[str, Field(min_length=1, max_length=50000)]
+AgentName = Annotated[str, Field(pattern=r'^[a-zA-Z][a-zA-Z0-9_-]{0,63}$')]
 Status = Literal['todo', 'in_progress', 'blocked', 'review', 'done', 'canceled']
 
 
@@ -52,7 +53,7 @@ class TaskCreate(Model):
     title: Text
     description: Text
     actor: Identity
-    role: Literal['ProductManager', 'TechnicalManager', 'Worker', 'Operator', 'ProjectManager'] = 'Worker'
+    role: AgentName = 'Worker'
     assignee: Identity | None = None
     reviewer: Actor | None = None
     parent_id: Identifier | None = None
@@ -67,8 +68,6 @@ class TaskCreate(Model):
     def valid_dependencies(self):
         if self.reviewer and self.reviewer == self.assignee:
             raise ValueError('Assignee and reviewer must be different agents')
-        if self.reviewer and self.reviewer.split('@')[0] not in {'ProductManager', 'TechnicalManager', 'Worker', 'Operator', 'ProjectManager'}:
-            raise ValueError('Reviewer must name a supported agent role and host')
         if self.id in self.depends_on or self.parent_id == self.id:
             raise ValueError('A task cannot depend on or parent itself')
         if len(set(self.depends_on)) != len(self.depends_on):
@@ -137,7 +136,7 @@ class HumanTaskUpdate(HumanMutation):
     progress: Annotated[str, Field(max_length=50000)] | None = None
     assignee: Identity | None = None
     reviewer: Actor | None = None
-    role: Literal['ProductManager', 'TechnicalManager', 'Worker', 'Operator', 'ProjectManager'] | None = None
+    role: AgentName | None = None
     priority: Literal['urgent', 'high', 'medium', 'low'] | None = None
     labels: list[Annotated[str, Field(min_length=1, max_length=40)]] | None = Field(default=None, max_length=20)
     due_date: Annotated[str, Field(pattern=r'^\d{4}-\d{2}-\d{2}$')] | None = None

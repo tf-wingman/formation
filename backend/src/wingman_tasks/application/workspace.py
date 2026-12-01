@@ -31,8 +31,6 @@ class Workspace(Store):
             if candidate.get('reviewer'):
                 if candidate['reviewer'] == candidate['assignee']:
                     raise Conflict('Assignee and reviewer must be different agents')
-                if candidate['reviewer'].split('@')[0] not in {'ProductManager', 'TechnicalManager', 'Worker', 'Operator', 'ProjectManager'}:
-                    raise Conflict('Reviewer must name a supported agent role and host')
             dependencies = candidate['depends_on']
             if len(dependencies) != len(set(dependencies)):
                 raise Conflict('Duplicate dependencies')

@@ -131,7 +131,7 @@ def parser():
                 )
                 sub.add_argument("--owner", help="human (default), or an agent@host")
                 sub.add_argument(
-                    "--role", choices=["Worker", "TechnicalManager", "ProductManager", "Operator", "ProjectManager"]
+                    "--role", help="Configured Wingman agent definition ID"
                 )
                 sub.add_argument("--reviewer", help="agent@host; empty string clears")
                 sub.add_argument(

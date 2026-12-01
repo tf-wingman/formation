@@ -36,3 +36,8 @@ creation digests and historical attribution. Affected unfinished tasks are block
 returned to human ownership, and have leases revoked and versions advanced. Inspect
 and explicitly reassign them after upgrade; no old work is automatically replayed.
 Completed/canceled tasks retain historical ownership and status.
+
+Agent definition IDs are open strings constrained to actor-compatible names, not
+an organization enum. Reviewers may use any valid actor identity. Wingman owns
+its lineup and validates executability against its configured agent catalog;
+Formation enforces attribution, leases, versions and independent acceptance.

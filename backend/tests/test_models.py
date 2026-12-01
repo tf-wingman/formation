@@ -20,7 +20,7 @@ def task(**changes):
     {'unknown': True}, {'test_cases': []},
     {'done_criteria': [{'text': 'Already done', 'met': True}]},
     {'assignee': 'Worker@node-a', 'reviewer': 'Worker@node-a'},
-    {'reviewer': 'Unknown@node-a'},
+    {'reviewer': 'invalid actor'},
 ])
 def test_reject_invalid_task_contract(changes):
     with pytest.raises(ValidationError):
@@ -41,9 +41,14 @@ def test_current_task_roles_can_be_assigned_and_review(role):
     assert value.reviewer == role + '@node-b'
 
 
-@pytest.mark.parametrize('role', ['Seeker', 'Hunter', 'Minion', 'Ego', 'Butler', 'ProductMaster', 'TechMaster', 'CorporateFixer'])
-def test_retired_role_cannot_be_created_or_assigned_review(role):
+@pytest.mark.parametrize('role', ['Accountant', 'ContractReviewer', 'CampaignWriter'])
+def test_custom_roles_and_reviewers_need_no_formation_code_change(role):
+    value = task(role=role, assignee=role + '@node-a', reviewer='IndependentReviewer@node-b')
+    assert value.role == role
+    assert value.reviewer == 'IndependentReviewer@node-b'
+
+
+@pytest.mark.parametrize('role', ['', 'name with spaces', '../escape', 'a' * 65])
+def test_agent_definition_names_must_fit_actor_identity(role):
     with pytest.raises(ValidationError):
         task(role=role)
-    with pytest.raises(ValidationError):
-        task(reviewer=role + '@node-b')
